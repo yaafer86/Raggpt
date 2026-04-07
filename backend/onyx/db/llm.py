@@ -254,6 +254,12 @@ def upsert_llm_provider(
     existing_llm_provider.api_version = llm_provider_upsert_request.api_version
     existing_llm_provider.custom_config = custom_config
 
+    # Set is_custom_provider on creation; preserve on update.
+    if not existing_llm_provider.id:
+        existing_llm_provider.is_custom_provider = (
+            llm_provider_upsert_request.is_custom_provider
+        )
+
     existing_llm_provider.is_public = llm_provider_upsert_request.is_public
     existing_llm_provider.is_auto_mode = llm_provider_upsert_request.is_auto_mode
     existing_llm_provider.deployment_name = llm_provider_upsert_request.deployment_name

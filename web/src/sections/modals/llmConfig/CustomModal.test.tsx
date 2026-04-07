@@ -229,6 +229,7 @@ describe("Custom LLM Provider Configuration Workflow", () => {
       groups: [],
       personas: [],
       deployment_name: null,
+      is_custom_provider: true,
     };
 
     // Mock POST /api/admin/llm/test
@@ -310,6 +311,7 @@ describe("Custom LLM Provider Configuration Workflow", () => {
       groups: [],
       personas: [],
       deployment_name: null,
+      is_custom_provider: true,
     };
 
     // Mock POST /api/admin/llm/test

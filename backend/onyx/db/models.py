@@ -2970,6 +2970,12 @@ class LLMProvider(Base):
         postgresql.JSONB(), nullable=True
     )
 
+    # True if this provider was created via the CustomModal UI.
+    # Used by the frontend to route to the correct modal for editing.
+    is_custom_provider: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
+
     # Deprecated: use LLMModelFlow with CHAT flow type instead
     default_model_name: Mapped[str | None] = mapped_column(String, nullable=True)
 

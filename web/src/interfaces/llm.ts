@@ -56,6 +56,7 @@ export interface LLMProviderView {
   api_base: string | null;
   api_version: string | null;
   custom_config: { [key: string]: string } | null;
+  is_custom_provider: boolean;
   is_public: boolean;
   is_auto_mode: boolean;
   groups: number[];
