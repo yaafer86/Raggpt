@@ -1,4 +1,8 @@
-import { LLMProviderName, LLMProviderView } from "@/interfaces/llm";
+import {
+  DefaultModel,
+  LLMProviderName,
+  LLMProviderView,
+} from "@/interfaces/llm";
 import AnthropicModal from "@/sections/modals/llmConfig/AnthropicModal";
 import OpenAIModal from "@/sections/modals/llmConfig/OpenAIModal";
 import OllamaModal from "@/sections/modals/llmConfig/OllamaModal";
@@ -14,12 +18,12 @@ import BifrostModal from "@/sections/modals/llmConfig/BifrostModal";
 export function getModalForExistingProvider(
   provider: LLMProviderView,
   onOpenChange?: (open: boolean) => void,
-  defaultModelName?: string
+  globalDefault?: DefaultModel | null
 ) {
   const props = {
     existingLlmProvider: provider,
     onOpenChange,
-    defaultModelName,
+    globalDefault,
   };
 
   const hasCustomConfig = provider.custom_config != null;
