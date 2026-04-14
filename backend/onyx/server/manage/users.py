@@ -31,7 +31,6 @@ from onyx.auth.permissions import get_effective_permissions
 from onyx.auth.permissions import require_permission
 from onyx.auth.schemas import UserRole
 from onyx.auth.users import anonymous_user_enabled
-from onyx.auth.users import current_curator_or_admin_user
 from onyx.auth.users import enforce_seat_limit
 from onyx.auth.users import optional_user
 from onyx.configs.app_configs import AUTH_BACKEND
@@ -154,13 +153,6 @@ def set_user_role(
             status_code=400,
             detail="An admin cannot demote themselves from admin role!",
         )
-
-    if requested_role == UserRole.CURATOR:
-        # Remove all curator db relationships before changing role
-        fetch_ee_implementation_or_noop(
-            "onyx.db.user_group",
-            "remove_curator_status__no_commit",
-        )(db_session, user_to_update)
 
     update_user_role(user_to_update, requested_role, db_session)
 
@@ -322,7 +314,7 @@ def list_all_users(
     slack_users_page: int | None = None,
     invited_page: int | None = None,
     include_api_keys: bool = False,
-    _: User = Depends(current_curator_or_admin_user),
+    _: User = Depends(require_permission(Permission.READ_USERS)),
     db_session: Session = Depends(get_session),
 ) -> AllUsersResponse:
     users = [
