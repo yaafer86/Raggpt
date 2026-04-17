@@ -27,6 +27,7 @@ export interface ChangeCredentialsModalProps {
   useFileUpload: boolean;
   isProxy?: boolean;
   isAzure?: boolean;
+  isOllama?: boolean;
 }
 
 export default function ChangeCredentialsModal({
@@ -37,6 +38,7 @@ export default function ChangeCredentialsModal({
   useFileUpload,
   isProxy = false,
   isAzure = false,
+  isOllama = false,
 }: ChangeCredentialsModalProps) {
   const [apiKey, setApiKey] = useState("");
   const [apiUrl, setApiUrl] = useState("");
@@ -176,7 +178,7 @@ export default function ChangeCredentialsModal({
           icon={SvgSettings}
           title={`Modify your ${getFormattedProviderName(
             provider.provider_type
-          )} ${isProxy ? "Configuration" : "key"}`}
+          )} ${isProxy || isOllama ? "Configuration" : "key"}`}
           onClose={onCancel}
         />
         <Modal.Body>
@@ -184,7 +186,7 @@ export default function ChangeCredentialsModal({
             <>
               <Text as="p">
                 You can modify your configuration by providing a new API key
-                {isProxy ? " or API URL." : "."}
+                {isProxy || isOllama ? " or API URL." : "."}
               </Text>
 
               <div className="flex flex-col gap-2">
@@ -212,7 +214,7 @@ export default function ChangeCredentialsModal({
                   </>
                 )}
 
-                {isProxy && (
+                {(isProxy || isOllama) && (
                   <>
                     <Label className="mt-2">API URL</Label>
 
@@ -228,7 +230,11 @@ export default function ChangeCredentialsModal({
                       `}
                       value={apiUrl}
                       onChange={(e: any) => setApiUrl(e.target.value)}
-                      placeholder="Paste your API URL here"
+                      placeholder={
+                        isOllama
+                          ? "http://localhost:11434"
+                          : "Paste your API URL here"
+                      }
                     />
 
                     {deletionError && (
@@ -240,8 +246,9 @@ export default function ChangeCredentialsModal({
                     <div>
                       <Label className="mt-2">Test Model</Label>
                       <Text as="p">
-                        Since you are using a liteLLM proxy, we&apos;ll need a
-                        model name to test the connection with.
+                        {isOllama
+                          ? "We'll use this model name to test connectivity to your Ollama instance."
+                          : "Since you are using a liteLLM proxy, we'll need a model name to test the connection with."}
                       </Text>
                     </div>
                     <input
@@ -256,7 +263,11 @@ export default function ChangeCredentialsModal({
                    `}
                       value={modelName}
                       onChange={(e: any) => setModelName(e.target.value)}
-                      placeholder="Paste your model name here"
+                      placeholder={
+                        isOllama
+                          ? "e.g. nomic-embed-text"
+                          : "Paste your model name here"
+                      }
                     />
                   </>
                 )}
@@ -270,7 +281,7 @@ export default function ChangeCredentialsModal({
                 <Button
                   className="mr-auto mt-4"
                   onClick={() => handleSubmit()}
-                  disabled={!apiKey}
+                  disabled={isOllama ? !apiUrl : !apiKey}
                 >
                   Update Configuration
                 </Button>

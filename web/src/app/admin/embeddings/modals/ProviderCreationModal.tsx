@@ -25,6 +25,7 @@ export interface ProviderCreationModalProps {
   existingProvider?: CloudEmbeddingProvider;
   isProxy?: boolean;
   isAzure?: boolean;
+  isOllama?: boolean;
 }
 
 export default function ProviderCreationModal({
@@ -34,6 +35,7 @@ export default function ProviderCreationModal({
   existingProvider,
   isProxy,
   isAzure,
+  isOllama,
   updateCurrentModel,
 }: ProviderCreationModalProps) {
   const useFileUpload =
@@ -47,7 +49,9 @@ export default function ProviderCreationModal({
     provider_type:
       existingProvider?.provider_type || selectedProvider.provider_type,
     api_key: existingProvider?.api_key || "",
-    api_url: existingProvider?.api_url || "",
+    api_url:
+      existingProvider?.api_url ||
+      (isOllama ? "http://localhost:11434" : ""),
     custom_config: existingProvider?.custom_config
       ? Object.entries(existingProvider.custom_config)
       : [],
@@ -58,16 +62,17 @@ export default function ProviderCreationModal({
   const validationSchema = Yup.object({
     provider_type: Yup.string().required("Provider type is required"),
     api_key:
-      isProxy || isAzure
+      isProxy || isAzure || isOllama
         ? Yup.string()
         : useFileUpload
           ? Yup.string()
           : Yup.string().required("API Key is required"),
-    model_name: isProxy
-      ? Yup.string().required("Model name is required")
-      : Yup.string().nullable(),
+    model_name:
+      isProxy || isOllama
+        ? Yup.string().required("Model name is required")
+        : Yup.string().nullable(),
     api_url:
-      isProxy || isAzure
+      isProxy || isAzure || isOllama
         ? Yup.string().required("API URL is required")
         : Yup.string(),
     deployment_name: isAzure
@@ -220,25 +225,31 @@ export default function ProviderCreationModal({
                     href={selectedProvider.apiLink}
                     rel="noreferrer"
                   >
-                    {isProxy || isAzure ? "API URL" : "API KEY"}
+                    {isProxy || isAzure || isOllama ? "API URL" : "API KEY"}
                   </a>
                 </Text>
 
                 <div className="flex w-full flex-col gap-y-6">
-                  {(isProxy || isAzure) && (
+                  {(isProxy || isAzure || isOllama) && (
                     <TextFormField
                       name="api_url"
                       label="API URL"
-                      placeholder="API URL"
+                      placeholder={
+                        isOllama ? "http://localhost:11434" : "API URL"
+                      }
                       type="text"
                     />
                   )}
 
-                  {isProxy && (
+                  {(isProxy || isOllama) && (
                     <TextFormField
                       name="model_name"
-                      label={`Model Name ${isProxy ? "(for testing)" : ""}`}
-                      placeholder="Model Name"
+                      label={`Model Name ${
+                        isProxy ? "(for testing)" : ""
+                      }`}
+                      placeholder={
+                        isOllama ? "e.g. nomic-embed-text" : "Model Name"
+                      }
                       type="text"
                     />
                   )}
@@ -277,7 +288,9 @@ export default function ProviderCreationModal({
                     <TextFormField
                       name="api_key"
                       label={`API Key ${
-                        isProxy ? "(for non-local deployments)" : ""
+                        isProxy || isOllama
+                          ? "(optional, for authenticated deployments)"
+                          : ""
                       }`}
                       placeholder="API Key"
                       type="password"

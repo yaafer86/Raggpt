@@ -66,6 +66,82 @@ async def test_openai_embedding(
 
 
 @pytest.mark.asyncio
+async def test_ollama_embedding(sample_embeddings: List[List[float]]) -> None:
+    embedding = CloudEmbedding(
+        "",
+        EmbeddingProvider.OLLAMA,
+        api_url="http://localhost:11434",
+        query_prefix="search_query: ",
+        passage_prefix="search_document: ",
+    )
+
+    mock_response = MagicMock()
+    mock_response.raise_for_status = MagicMock()
+    mock_response.json = MagicMock(return_value={"embeddings": sample_embeddings})
+    embedding.http_client.post = AsyncMock(return_value=mock_response)
+
+    try:
+        result = await embedding._embed_ollama(
+            ["t1", "t2"],
+            "nomic-embed-text",
+            text_type=EmbedTextType.PASSAGE,
+        )
+
+        assert result == sample_embeddings
+        call_kwargs = embedding.http_client.post.call_args.kwargs
+        # Endpoint built from api_url + /api/embed
+        assert embedding.http_client.post.call_args.args[0] == (
+            "http://localhost:11434/api/embed"
+        )
+        # Passage prefix applied to every input
+        assert call_kwargs["json"]["input"] == [
+            "search_document: t1",
+            "search_document: t2",
+        ]
+        assert call_kwargs["json"]["model"] == "nomic-embed-text"
+        # No API key => no Authorization header
+        assert call_kwargs["headers"] == {}
+    finally:
+        await embedding.aclose()
+
+
+@pytest.mark.asyncio
+async def test_ollama_embedding_query_prefix(
+    sample_embeddings: List[List[float]],
+) -> None:
+    embedding = CloudEmbedding(
+        "secret-token",
+        EmbeddingProvider.OLLAMA,
+        api_url="http://localhost:11434/",
+        query_prefix="search_query: ",
+        passage_prefix="search_document: ",
+    )
+
+    mock_response = MagicMock()
+    mock_response.raise_for_status = MagicMock()
+    mock_response.json = MagicMock(return_value={"embeddings": sample_embeddings[:1]})
+    embedding.http_client.post = AsyncMock(return_value=mock_response)
+
+    try:
+        await embedding._embed_ollama(
+            ["what is raggpt?"],
+            "nomic-embed-text",
+            text_type=EmbedTextType.QUERY,
+        )
+
+        call_kwargs = embedding.http_client.post.call_args.kwargs
+        assert call_kwargs["json"]["input"] == ["search_query: what is raggpt?"]
+        # Trailing slash on api_url must not double up
+        assert embedding.http_client.post.call_args.args[0] == (
+            "http://localhost:11434/api/embed"
+        )
+        # API key present => Authorization header set
+        assert call_kwargs["headers"] == {"Authorization": "Bearer secret-token"}
+    finally:
+        await embedding.aclose()
+
+
+@pytest.mark.asyncio
 async def test_rate_limit_handling() -> None:
     with patch(
         "onyx.natural_language_processing.search_nlp_models.CloudEmbedding.embed"

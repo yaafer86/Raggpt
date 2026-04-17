@@ -10,6 +10,7 @@ import {
   AVAILABLE_CLOUD_PROVIDERS,
   LITELLM_CLOUD_PROVIDER,
   AZURE_CLOUD_PROVIDER,
+  OLLAMA_CLOUD_PROVIDER,
   HostedEmbeddingModel,
   EmbeddingProvider,
 } from "@/components/embedding/interfaces";
@@ -140,6 +141,9 @@ export default function EmbeddingModelSelection({
           isAzure={
             showTentativeProvider.provider_type == EmbeddingProvider.AZURE
           }
+          isOllama={
+            showTentativeProvider.provider_type == EmbeddingProvider.OLLAMA
+          }
           selectedProvider={showTentativeProvider}
           onConfirm={() => {
             setShowTentativeProvider(showUnconfiguredProvider);
@@ -162,6 +166,9 @@ export default function EmbeddingModelSelection({
           }
           isAzure={
             changeCredentialsProvider.provider_type == EmbeddingProvider.AZURE
+          }
+          isOllama={
+            changeCredentialsProvider.provider_type == EmbeddingProvider.OLLAMA
           }
           useFileUpload={
             changeCredentialsProvider.provider_type == EmbeddingProvider.GOOGLE
@@ -285,6 +292,7 @@ export default function EmbeddingModelSelection({
                     ...AVAILABLE_CLOUD_PROVIDERS,
                     LITELLM_CLOUD_PROVIDER,
                     AZURE_CLOUD_PROVIDER,
+                    OLLAMA_CLOUD_PROVIDER,
                   ];
                   const provider = allProviders.find(
                     (p) =>

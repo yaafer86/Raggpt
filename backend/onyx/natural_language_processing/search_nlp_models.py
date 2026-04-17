@@ -77,6 +77,8 @@ _RETRY_TRIES = 10 if INDEXING_ONLY else 2
 _OPENAI_MAX_INPUT_LEN = 2048
 # Cohere allows up to 96 embeddings in a single embedding calling
 _COHERE_MAX_INPUT_LEN = 96
+# Ollama is typically run locally; keep batches modest to avoid long single-request stalls
+_OLLAMA_MAX_INPUT_LEN = 32
 
 # Authentication error string constants
 _AUTH_ERROR_401 = "401"
@@ -255,15 +257,22 @@ class CloudEmbedding:
         api_url: str | None = None,
         api_version: str | None = None,
         timeout: int = API_BASED_EMBEDDING_TIMEOUT,
+        query_prefix: str | None = None,
+        passage_prefix: str | None = None,
     ) -> None:
         self.provider = provider
         self.api_key = api_key
         self.api_url = api_url
         self.api_version = api_version
         self.timeout = timeout
+        self.query_prefix = query_prefix
+        self.passage_prefix = passage_prefix
         self.http_client = httpx.AsyncClient(timeout=timeout)
         self._closed = False
-        self.sanitized_api_key = api_key[:4] + "********" + api_key[-4:]
+        # Ollama has no API key by default; avoid indexing an empty string
+        self.sanitized_api_key = (
+            (api_key[:4] + "********" + api_key[-4:]) if api_key else "********"
+        )
 
     async def _embed_openai(
         self, texts: list[str], model: str | None, reduced_dimension: int | None
@@ -471,6 +480,46 @@ class CloudEmbedding:
         result = response.json()
         return [embedding["embedding"] for embedding in result["data"]]
 
+    async def _embed_ollama(
+        self,
+        texts: list[str],
+        model_name: str | None,
+        text_type: EmbedTextType,
+    ) -> list[Embedding]:
+        if not model_name:
+            raise ValueError("Model name is required for Ollama embedding.")
+        if not self.api_url:
+            raise ValueError("API URL is required for Ollama embedding.")
+
+        # Apply nomic-style retrieval prefixes if configured on the settings.
+        prefix = (
+            self.query_prefix
+            if text_type == EmbedTextType.QUERY
+            else self.passage_prefix
+        ) or ""
+        prepared = [f"{prefix}{text}" for text in texts] if prefix else texts
+
+        headers = (
+            {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
+        )
+        endpoint = self.api_url.rstrip("/") + "/api/embed"
+
+        final_embeddings: list[Embedding] = []
+        for batch in batch_list(prepared, _OLLAMA_MAX_INPUT_LEN):
+            response = await self.http_client.post(
+                endpoint,
+                json={"model": model_name, "input": batch},
+                headers=headers,
+            )
+            response.raise_for_status()
+            result = response.json()
+            if "embeddings" not in result:
+                raise RuntimeError(
+                    f"Unexpected Ollama response shape: keys={list(result.keys())}"
+                )
+            final_embeddings.extend(result["embeddings"])
+        return final_embeddings
+
     @retry(tries=_RETRY_TRIES, delay=_RETRY_DELAY)
     async def embed(
         self,
@@ -490,6 +539,8 @@ class CloudEmbedding:
                 return await self._embed_azure(texts, f"azure/{deployment_name}")
             elif self.provider == EmbeddingProvider.LITELLM:
                 return await self._embed_litellm_proxy(texts, model_name)
+            elif self.provider == EmbeddingProvider.OLLAMA:
+                return await self._embed_ollama(texts, model_name, text_type)
 
             embedding_type = EmbeddingModelTextType.get_type(self.provider, text_type)
             if self.provider == EmbeddingProvider.COHERE:
@@ -542,9 +593,18 @@ class CloudEmbedding:
         provider: EmbeddingProvider,
         api_url: str | None = None,
         api_version: str | None = None,
+        query_prefix: str | None = None,
+        passage_prefix: str | None = None,
     ) -> "CloudEmbedding":
         logger.debug(f"Creating Embedding instance for provider: {provider}")
-        return CloudEmbedding(api_key, provider, api_url, api_version)
+        return CloudEmbedding(
+            api_key,
+            provider,
+            api_url,
+            api_version,
+            query_prefix=query_prefix,
+            passage_prefix=passage_prefix,
+        )
 
     async def aclose(self) -> None:
         """Explicitly close the client."""
@@ -710,12 +770,16 @@ class EmbeddingModel:
         if self.provider_type is None:
             raise ValueError("Provider type is required for direct API calls")
 
-        if self.api_key is None:
+        if self.api_key is None and self.provider_type != EmbeddingProvider.OLLAMA:
             logger.error("API key not provided for cloud model")
             raise RuntimeError("API key not provided for cloud model")
 
-        # Check for prefix usage with cloud models
-        if embed_request.manual_query_prefix or embed_request.manual_passage_prefix:
+        # Check for prefix usage with cloud models. Ollama runs nomic-style models
+        # locally and needs the query/passage prefixes to retrieve well, so it's
+        # exempted from this guard.
+        if (
+            embed_request.manual_query_prefix or embed_request.manual_passage_prefix
+        ) and self.provider_type != EmbeddingProvider.OLLAMA:
             logger.warning("Prefix provided for cloud model, which is not supported")
             raise ValueError(
                 "Prefix string is not valid for cloud models. Cloud models take an explicit text type instead."
@@ -737,10 +801,12 @@ class EmbeddingModel:
         )
 
         async with CloudEmbedding(
-            api_key=self.api_key,
+            api_key=self.api_key or "",
             provider=self.provider_type,
             api_url=self.api_url,
             api_version=self.api_version,
+            query_prefix=self.query_prefix,
+            passage_prefix=self.passage_prefix,
         ) as cloud_model:
             embeddings = await cloud_model.embed(
                 texts=embed_request.texts,

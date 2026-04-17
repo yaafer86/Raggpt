@@ -11,6 +11,7 @@ import {
   EmbeddingProvider,
   LITELLM_CLOUD_PROVIDER,
   AZURE_CLOUD_PROVIDER,
+  OLLAMA_CLOUD_PROVIDER,
   getFormattedProviderName,
 } from "../../../../components/embedding/interfaces";
 import { EmbeddingDetails } from "../EmbeddingModelSelectionForm";
@@ -74,6 +75,10 @@ export default function CloudEmbeddingPage({
     EmbeddingDetails | undefined
   >(undefined);
 
+  const [ollamaProvider, setOllamaProvider] = useState<
+    EmbeddingDetails | undefined
+  >(undefined);
+
   useEffect(() => {
     const liteLLMProvider = embeddingProviderDetails?.find(
       (provider) =>
@@ -85,6 +90,11 @@ export default function CloudEmbeddingPage({
         provider.provider_type === EmbeddingProvider.AZURE.toLowerCase()
     );
     setAzureProvider(azureProvider);
+    const ollamaProvider = embeddingProviderDetails?.find(
+      (provider) =>
+        provider.provider_type === EmbeddingProvider.OLLAMA.toLowerCase()
+    );
+    setOllamaProvider(ollamaProvider);
   }, [embeddingProviderDetails]);
 
   const isAzureConfigured = azureProvider !== undefined;
@@ -270,6 +280,121 @@ export default function CloudEmbeddingPage({
                     provider={liteLLMProvider}
                     currentValues={
                       currentModel.provider_type === EmbeddingProvider.LITELLM
+                        ? (currentModel as CloudEmbeddingModel)
+                        : null
+                    }
+                    setShowTentativeModel={setShowTentativeModel}
+                  />
+                </CardSection>
+              </>
+            )}
+          </div>
+        </div>
+
+        <Text className="mt-6">
+          Or run embeddings locally via Ollama (e.g.{" "}
+          <code>nomic-embed-text</code>).{" "}
+          <a
+            href="https://ollama.com/library"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-blue-500 hover:underline"
+          >
+            Browse Ollama models
+          </a>
+        </Text>
+
+        <div key={OLLAMA_CLOUD_PROVIDER.provider_type} className="mt-4 w-full">
+          <div className="flex items-center mb-2">
+            {OLLAMA_CLOUD_PROVIDER.icon({ size: 40 })}
+            <h2 className="ml-2 mt-2 text-xl font-bold">
+              {getFormattedProviderName(OLLAMA_CLOUD_PROVIDER.provider_type)}
+            </h2>
+            <HoverPopup
+              mainContent={
+                <FiInfo className="ml-2 mt-2 cursor-pointer" size={18} />
+              }
+              popupContent={
+                <div className="text-sm text-text-800 w-52">
+                  <div className="my-auto">
+                    {OLLAMA_CLOUD_PROVIDER.description}
+                  </div>
+                </div>
+              }
+              style="dark"
+            />
+          </div>
+          <div className="w-full flex flex-col items-start">
+            {!ollamaProvider ? (
+              <button
+                onClick={() => setShowTentativeProvider(OLLAMA_CLOUD_PROVIDER)}
+                className="mb-2 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 text-sm cursor-pointer"
+              >
+                Set Ollama Configuration
+              </button>
+            ) : (
+              <button
+                onClick={() =>
+                  setChangeCredentialsProvider(OLLAMA_CLOUD_PROVIDER)
+                }
+                className="mb-2 hover:underline text-sm cursor-pointer"
+              >
+                Modify Ollama Configuration
+              </button>
+            )}
+
+            {!ollamaProvider && (
+              <CardSection className="mt-2 w-full max-w-4xl bg-background-50 border border-background-200">
+                <div className="p-4">
+                  <Text className="text-lg font-semibold mb-2">
+                    Ollama API URL Required
+                  </Text>
+                  <Text className="text-sm text-text-600 mb-4">
+                    Before you can add models, provide the URL of your running
+                    Ollama instance (default{" "}
+                    <code>http://localhost:11434</code>).
+                  </Text>
+                </div>
+              </CardSection>
+            )}
+            {ollamaProvider && (
+              <>
+                <div className="flex mb-4 flex-wrap gap-4">
+                  {embeddingModelDetails
+                    ?.filter(
+                      (model) =>
+                        model.provider_type ===
+                        EmbeddingProvider.OLLAMA.toLowerCase()
+                    )
+                    .map((model, index) => (
+                      <CloudModelCard
+                        key={
+                          model.id ??
+                          `${model.provider_type}-${model.model_name}-${index}`
+                        }
+                        model={model}
+                        provider={OLLAMA_CLOUD_PROVIDER}
+                        currentModel={currentModel}
+                        setAlreadySelectedModel={setAlreadySelectedModel}
+                        setShowTentativeModel={setShowTentativeModel}
+                        setShowModelInQueue={setShowModelInQueue}
+                        setShowTentativeProvider={setShowTentativeProvider}
+                      />
+                    ))}
+                </div>
+
+                <CardSection
+                  className={`mt-2 w-full max-w-4xl ${
+                    currentModel.provider_type === EmbeddingProvider.OLLAMA
+                      ? "border-2 border-blue-500"
+                      : ""
+                  }`}
+                >
+                  <CustomEmbeddingModelForm
+                    embeddingType={EmbeddingProvider.OLLAMA}
+                    provider={ollamaProvider}
+                    currentValues={
+                      currentModel.provider_type === EmbeddingProvider.OLLAMA
                         ? (currentModel as CloudEmbeddingModel)
                         : null
                     }
@@ -486,7 +611,8 @@ export function CloudModelCard({
           {model.model_name}
         </h3>
         <div className="flex gap-x-2">
-          {model.provider_type == EmbeddingProvider.LITELLM.toLowerCase() && (
+          {(model.provider_type == EmbeddingProvider.LITELLM.toLowerCase() ||
+            model.provider_type == EmbeddingProvider.OLLAMA.toLowerCase()) && (
             <button
               onClickCapture={() => setShowDeleteModel(true)}
               onClick={(e) => e.stopPropagation()}
@@ -510,11 +636,13 @@ export function CloudModelCard({
         {model.description}
       </p>
       {model?.provider_type?.toLowerCase() !=
-        EmbeddingProvider.LITELLM.toLowerCase() && (
-        <div className="text-xs text-text-500 mb-2">
-          ${model.pricePerMillion}/M tokens
-        </div>
-      )}
+        EmbeddingProvider.LITELLM.toLowerCase() &&
+        model?.provider_type?.toLowerCase() !=
+          EmbeddingProvider.OLLAMA.toLowerCase() && (
+          <div className="text-xs text-text-500 mb-2">
+            ${model.pricePerMillion}/M tokens
+          </div>
+        )}
       <div className="mt-3">
         <button
           className={`w-full p-2 rounded-lg text-sm ${
@@ -527,7 +655,8 @@ export function CloudModelCard({
               setAlreadySelectedModel(model);
             } else if (
               provider.configured ||
-              provider.provider_type === EmbeddingProvider.LITELLM
+              provider.provider_type === EmbeddingProvider.LITELLM ||
+              provider.provider_type === EmbeddingProvider.OLLAMA
             ) {
               setShowTentativeModel(model);
             } else {

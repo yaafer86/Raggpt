@@ -21,6 +21,7 @@ export enum EmbeddingProvider {
   GOOGLE = "google",
   LITELLM = "litellm",
   AZURE = "azure",
+  OLLAMA = "ollama",
 }
 
 export interface CloudEmbeddingProvider {
@@ -174,6 +175,16 @@ export const AZURE_CLOUD_PROVIDER: CloudEmbeddingProvider = {
   costslink:
     "https://azure.microsoft.com/en-us/pricing/details/cognitive-services/openai/",
   embedding_models: [], // No default embedding models
+};
+
+export const OLLAMA_CLOUD_PROVIDER: CloudEmbeddingProvider = {
+  provider_type: EmbeddingProvider.OLLAMA,
+  website: "https://ollama.com",
+  icon: OpenSourceIcon,
+  description:
+    "Run embedding models locally via Ollama (e.g., nomic-embed-text).",
+  apiLink: "https://ollama.com/library",
+  embedding_models: [], // User-defined local models
 };
 
 export const AVAILABLE_CLOUD_PROVIDERS: CloudEmbeddingProvider[] = [
@@ -352,6 +363,8 @@ export const getFormattedProviderName = (providerType: string | null) => {
       return "LiteLLM";
     case "azure":
       return "Azure";
+    case "ollama":
+      return "Ollama";
     default:
       return providerType.charAt(0).toUpperCase() + providerType.slice(1);
   }

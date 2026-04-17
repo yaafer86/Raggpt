@@ -12,6 +12,13 @@ from onyx.configs.embedding_configs import SUPPORTED_EMBEDDING_MODELS
 from onyx.configs.embedding_configs import SupportedEmbeddingModel
 from onyx.configs.model_configs import GEN_AI_API_KEY
 from onyx.configs.model_configs import GEN_AI_MODEL_VERSION
+from onyx.configs.model_configs import OLLAMA_EMBEDDING_API_KEY
+from onyx.configs.model_configs import OLLAMA_EMBEDDING_API_URL
+from onyx.configs.model_configs import OLLAMA_EMBEDDING_MODEL
+from onyx.configs.model_configs import OLLAMA_EMBEDDING_MODEL_DIM
+from onyx.configs.model_configs import OLLAMA_EMBEDDING_NORMALIZE
+from onyx.configs.model_configs import OLLAMA_EMBEDDING_PASSAGE_PREFIX
+from onyx.configs.model_configs import OLLAMA_EMBEDDING_QUERY_PREFIX
 from onyx.context.search.models import SavedSearchSettings
 from onyx.db.connector import check_connectors_exist
 from onyx.db.connector import create_initial_default_connector
@@ -25,6 +32,7 @@ from onyx.db.index_attempt import cancel_indexing_attempts_past_model
 from onyx.db.index_attempt import expire_index_attempts
 from onyx.db.llm import fetch_default_provider
 from onyx.db.llm import update_default_provider
+from onyx.db.llm import upsert_cloud_embedding_provider
 from onyx.db.llm import upsert_llm_provider
 from onyx.db.search_settings import get_active_search_settings
 from onyx.db.search_settings import get_current_search_settings
@@ -42,6 +50,9 @@ from onyx.llm.constants import LlmProviderNames
 from onyx.llm.well_known_providers.llm_provider_options import get_openai_model_names
 from onyx.natural_language_processing.search_nlp_models import EmbeddingModel
 from onyx.natural_language_processing.search_nlp_models import warm_up_bi_encoder
+from onyx.server.manage.embedding.models import (
+    CloudEmbeddingProviderCreationRequest,
+)
 from onyx.server.manage.llm.models import LLMProviderUpsertRequest
 from onyx.server.manage.llm.models import ModelConfigurationUpsertRequest
 from onyx.server.settings.store import load_settings
@@ -52,6 +63,7 @@ from shared_configs.configs import ALT_INDEX_SUFFIX
 from shared_configs.configs import MODEL_SERVER_HOST
 from shared_configs.configs import MODEL_SERVER_PORT
 from shared_configs.configs import MULTI_TENANT
+from shared_configs.enums import EmbeddingProvider
 
 
 logger = setup_logger()
@@ -289,6 +301,8 @@ def setup_postgres(db_session: Session) -> None:
     create_initial_default_connector(db_session)
     associate_default_cc_pair(db_session)
 
+    _seed_ollama_embedding_provider_if_configured(db_session)
+
     if GEN_AI_API_KEY and fetch_default_provider(db_session) is None:
         # Only for dev flows
         logger.notice("Setting up default OpenAI LLM for dev.")
@@ -314,6 +328,45 @@ def setup_postgres(db_session: Session) -> None:
             llm_provider_upsert_request=model_req, db_session=db_session
         )
         update_default_provider(provider_id=new_llm_provider.id, db_session=db_session)
+
+
+def _seed_ollama_embedding_provider_if_configured(db_session: Session) -> None:
+    """If OLLAMA_EMBEDDING_MODEL is set, upsert an Ollama CloudEmbeddingProvider
+    and — on a fresh install only — point the active SearchSettings at it.
+
+    Idempotent; never overwrites a provider picked via the admin UI, because
+    we only mutate SearchSettings when no docs and no connectors exist yet and
+    the current settings still use a local (provider_type=None) model.
+    """
+    if not OLLAMA_EMBEDDING_MODEL:
+        return
+
+    upsert_cloud_embedding_provider(
+        db_session,
+        CloudEmbeddingProviderCreationRequest(
+            provider_type=EmbeddingProvider.OLLAMA,
+            api_url=OLLAMA_EMBEDDING_API_URL,
+            api_key=OLLAMA_EMBEDDING_API_KEY,
+        ),
+    )
+
+    current = get_current_search_settings(db_session)
+    if (
+        current.provider_type is None
+        and not check_docs_exist(db_session)
+        and not check_connectors_exist(db_session)
+    ):
+        current.model_name = OLLAMA_EMBEDDING_MODEL
+        current.model_dim = OLLAMA_EMBEDDING_MODEL_DIM
+        current.normalize = OLLAMA_EMBEDDING_NORMALIZE
+        current.query_prefix = OLLAMA_EMBEDDING_QUERY_PREFIX
+        current.passage_prefix = OLLAMA_EMBEDDING_PASSAGE_PREFIX
+        current.provider_type = EmbeddingProvider.OLLAMA
+        db_session.commit()
+        logger.notice(
+            f"Seeded Ollama embedding provider + defaulted search_settings to "
+            f"{OLLAMA_EMBEDDING_MODEL} (dim={OLLAMA_EMBEDDING_MODEL_DIM})."
+        )
 
 
 def update_default_multipass_indexing(db_session: Session) -> None:
