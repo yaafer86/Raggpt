@@ -37,7 +37,6 @@ import {
   OPEN_URL_TOOL_ID,
 } from "@/app/app/components/tools/constants";
 import Text from "@/refresh-components/texts/Text";
-
 import SimpleCollapsible from "@/refresh-components/SimpleCollapsible";
 import SwitchField from "@/refresh-components/form/SwitchField";
 import { Tooltip } from "@opal/components";
@@ -345,7 +344,7 @@ function MCPServerCard({
             !getFieldMeta<boolean>(`${serverFieldName}.enabled`).value;
           return (
             <Disabled key={tool.id} disabled={toolDisabled}>
-              <Card border="solid" rounding="lg" padding="sm">
+              <Card border="solid" rounding="lg" padding="xs">
                 <CardLayout.Header
                   headerChildren={
                     <ContentAction
@@ -355,12 +354,12 @@ function MCPServerCard({
                       sizePreset="main-ui"
                       variant="section"
                       paddingVariant="fit"
-                    />
-                  }
-                  topRightChildren={
-                    <SwitchField
-                      name={`${serverFieldName}.tool_${tool.id}`}
-                      disabled={!isServerEnabled}
+                      rightChildren={
+                        <SwitchField
+                          name={`${serverFieldName}.tool_${tool.id}`}
+                          disabled={!isServerEnabled}
+                        />
+                      }
                     />
                   }
                 />
