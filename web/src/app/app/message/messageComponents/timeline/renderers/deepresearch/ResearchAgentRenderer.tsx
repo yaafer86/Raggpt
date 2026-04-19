@@ -1,6 +1,11 @@
+<<<<<<< HEAD
 import React, { useMemo, useCallback, FunctionComponent } from "react";
 import { SvgCircle, SvgCheckCircle, SvgBookOpen } from "@opal/icons";
 import { IconProps } from "@opal/types";
+=======
+import React, { useMemo, useCallback } from "react";
+import { SvgCircle, SvgCheckCircle, SvgBookOpen } from "@opal/icons";
+>>>>>>> origin/main
 
 import {
   PacketType,
@@ -20,10 +25,21 @@ import {
   TimelineRendererComponent,
   TimelineRendererOutput,
 } from "@/app/app/message/messageComponents/timeline/TimelineRendererComponent";
+<<<<<<< HEAD
 import ExpandableTextDisplay from "@/refresh-components/texts/ExpandableTextDisplay";
 import Text from "@/refresh-components/texts/Text";
 import { useMarkdownRenderer } from "@/app/app/message/messageComponents/markdownUtils";
 import { isReasoningPackets } from "../../packetHelpers";
+=======
+import { TimelineStepComposer } from "@/app/app/message/messageComponents/timeline/TimelineStepComposer";
+import ExpandableTextDisplay from "@/refresh-components/texts/ExpandableTextDisplay";
+import Text from "@/refresh-components/texts/Text";
+import {
+  processContent,
+  useMarkdownComponents,
+  renderMarkdown,
+} from "@/app/app/message/messageComponents/markdownUtils";
+>>>>>>> origin/main
 
 interface NestedToolGroup {
   sub_turn_index: number;
@@ -149,16 +165,48 @@ export const ResearchAgentRenderer: MessageRenderer<
   const showOnlyTools =
     isCondensedMode && !fullReportContent && visibleNestedToolGroups.length > 0;
 
+<<<<<<< HEAD
   // Markdown renderer for ExpandableTextDisplay
   const { renderedContent } = useMarkdownRenderer(
     fullReportContent,
     state,
+=======
+  // Process content once for consistent markdown handling
+  // This ensures code block extraction uses the same offsets as rendered content
+  const processedReportContent = useMemo(
+    () => processContent(fullReportContent),
+    [fullReportContent]
+  );
+
+  // Get markdown components for rendering (stable across renders)
+  // Uses processed content so code block extraction offsets match rendered content
+  const markdownComponents = useMarkdownComponents(
+    state,
+    processedReportContent,
+>>>>>>> origin/main
     "text-text-03 font-main-ui-body"
   );
 
   // Stable callbacks to avoid creating new functions on every render
+<<<<<<< HEAD
   const noopComplete = useCallback(() => {}, []);
   const renderReport = useCallback(() => renderedContent, [renderedContent]);
+=======
+  // renderReport renders the processed content
+  // Uses pre-computed processedReportContent since ExpandableTextDisplay
+  // passes the same fullReportContent that we processed above
+  // Parameters are required by ExpandableTextDisplay interface but we use
+  // the pre-processed content to ensure offsets match code block extraction
+  const renderReport = useCallback(
+    (_content: string, _isExpanded?: boolean) =>
+      renderMarkdown(
+        processedReportContent,
+        markdownComponents,
+        "text-text-03 font-main-ui-body"
+      ),
+    [processedReportContent, markdownComponents]
+  );
+>>>>>>> origin/main
 
   // HIGHLIGHT mode: return raw content with header embedded in content
   if (isHighlight) {
@@ -168,8 +216,13 @@ export const ResearchAgentRenderer: MessageRenderer<
           icon: null,
           status: null,
           content: (
+<<<<<<< HEAD
             <div className="flex flex-col">
               <Text as="p" text02 className="text-sm mb-1">
+=======
+            <div className="flex flex-col pl-[var(--timeline-common-text-padding)]">
+              <Text as="p" text04 mainUiMuted className="mb-1">
+>>>>>>> origin/main
                 Research Report
               </Text>
               <ExpandableTextDisplay
@@ -182,6 +235,10 @@ export const ResearchAgentRenderer: MessageRenderer<
             </div>
           ),
           supportsCollapsible: true,
+<<<<<<< HEAD
+=======
+          timelineLayout: "content",
+>>>>>>> origin/main
         },
       ]);
     }
@@ -194,7 +251,10 @@ export const ResearchAgentRenderer: MessageRenderer<
             key={latestGroup.sub_turn_index}
             packets={latestGroup.packets}
             chatState={state}
+<<<<<<< HEAD
             onComplete={noopComplete}
+=======
+>>>>>>> origin/main
             animate={!stopPacketSeen && !latestGroup.isComplete}
             stopPacketSeen={stopPacketSeen}
             defaultExpanded={false}
@@ -217,6 +277,10 @@ export const ResearchAgentRenderer: MessageRenderer<
                     </>
                   ),
                   supportsCollapsible: true,
+<<<<<<< HEAD
+=======
+                  timelineLayout: "content",
+>>>>>>> origin/main
                 },
               ])
             }
@@ -232,6 +296,7 @@ export const ResearchAgentRenderer: MessageRenderer<
           icon: null,
           status: null,
           content: (
+<<<<<<< HEAD
             <div className="flex flex-col">
               <Text as="p" text02 className="text-sm mb-1">
                 Research Task
@@ -240,6 +305,19 @@ export const ResearchAgentRenderer: MessageRenderer<
             </div>
           ),
           supportsCollapsible: true,
+=======
+            <div className="flex flex-col pl-[var(--timeline-common-text-padding)]">
+              <Text as="p" text04 mainUiMuted>
+                Research Task
+              </Text>
+              <Text as="p" text03 mainUiMuted>
+                {researchTask}
+              </Text>
+            </div>
+          ),
+          supportsCollapsible: true,
+          timelineLayout: "content",
+>>>>>>> origin/main
         },
       ]);
     }
@@ -250,6 +328,10 @@ export const ResearchAgentRenderer: MessageRenderer<
         status: null,
         content: <></>,
         supportsCollapsible: true,
+<<<<<<< HEAD
+=======
+        timelineLayout: "content",
+>>>>>>> origin/main
       },
     ]);
   }
@@ -271,7 +353,15 @@ export const ResearchAgentRenderer: MessageRenderer<
           }
           isHover={isHover}
         >
+<<<<<<< HEAD
           <div className="text-text-600 text-sm">{researchTask}</div>
+=======
+          <div className="pl-[var(--timeline-common-text-padding)]">
+            <Text as="p" text02 mainUiMuted>
+              {researchTask}
+            </Text>
+          </div>
+>>>>>>> origin/main
         </StepContainer>
       )}
 
@@ -284,14 +374,20 @@ export const ResearchAgentRenderer: MessageRenderer<
             !fullReportContent &&
             !isComplete;
 
+<<<<<<< HEAD
           const isReasoning = isReasoningPackets(group.packets);
 
+=======
+>>>>>>> origin/main
           return (
             <TimelineRendererComponent
               key={group.sub_turn_index}
               packets={group.packets}
               chatState={state}
+<<<<<<< HEAD
               onComplete={noopComplete}
+=======
+>>>>>>> origin/main
               animate={!stopPacketSeen && !group.isComplete}
               stopPacketSeen={stopPacketSeen}
               defaultExpanded={true}
@@ -299,6 +395,7 @@ export const ResearchAgentRenderer: MessageRenderer<
               isHover={isHover}
             >
               {(results: TimelineRendererOutput) => (
+<<<<<<< HEAD
                 <>
                   {results.map((result, resultIndex) => (
                     <StepContainer
@@ -324,6 +421,15 @@ export const ResearchAgentRenderer: MessageRenderer<
                     </StepContainer>
                   ))}
                 </>
+=======
+                <TimelineStepComposer
+                  results={results}
+                  isLastStep={isLastNestedStep}
+                  isFirstStep={!researchTask && index === 0}
+                  isSingleStep={false}
+                  collapsible={true}
+                />
+>>>>>>> origin/main
               )}
             </TimelineRendererComponent>
           );
@@ -339,6 +445,7 @@ export const ResearchAgentRenderer: MessageRenderer<
           isHover={isHover}
           noPaddingRight={true}
         >
+<<<<<<< HEAD
           <ExpandableTextDisplay
             title="Research Report"
             content={fullReportContent}
@@ -359,6 +466,18 @@ export const ResearchAgentRenderer: MessageRenderer<
           isHover={isHover}
         />
       )}
+=======
+          <div className="pl-[var(--timeline-common-text-padding)]">
+            <ExpandableTextDisplay
+              title="Research Report"
+              content={fullReportContent}
+              renderContent={renderReport}
+              isStreaming={isReportStreaming}
+            />
+          </div>
+        </StepContainer>
+      )}
+>>>>>>> origin/main
     </div>
   );
 
@@ -369,6 +488,10 @@ export const ResearchAgentRenderer: MessageRenderer<
       status: null,
       content: researchAgentContent,
       supportsCollapsible: true,
+<<<<<<< HEAD
+=======
+      timelineLayout: "content",
+>>>>>>> origin/main
     },
   ]);
 };

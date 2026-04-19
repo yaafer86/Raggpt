@@ -1,8 +1,8 @@
 "use client";
 
 import Modal from "@/refresh-components/Modal";
-import { SettingsContext } from "@/components/settings/SettingsProvider";
-import Button from "@/refresh-components/buttons/Button";
+import { SettingsContext } from "@/providers/SettingsProvider";
+import { Button } from "@opal/components";
 import Text from "@/refresh-components/texts/Text";
 import { FormField } from "@/refresh-components/form/FormField";
 import Checkbox from "@/refresh-components/inputs/Checkbox";
@@ -25,7 +25,7 @@ const CustomLogoHeaderIcon = ({ className, size = 24 }: IconProps) => (
   />
 );
 
-export function ChatPopup() {
+export function AppPopup() {
   const [completedFlow, setCompletedFlow] = useState(true);
   const [showConsentError, setShowConsentError] = useState(false);
   const [consentChecked, setConsentChecked] = useState(false);

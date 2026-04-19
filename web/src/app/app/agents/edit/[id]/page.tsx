@@ -23,14 +23,14 @@ export default function Page(props: PageProps) {
   // Handle invalid ID (NaN)
   useEffect(() => {
     if (isNaN(agentId)) {
-      router.push("/chat");
+      router.push("/app");
     }
   }, [agentId, router]);
 
   // Redirect to home if agent not found after loading completes
   useEffect(() => {
     if (!isLoading && !agent) {
-      router.push("/chat");
+      router.push("/app");
     }
   }, [isLoading, agent, router]);
 

@@ -18,27 +18,45 @@ import {
   isResearchAgentPackets,
   isSearchToolPackets,
   stepSupportsCollapsedStreaming,
+<<<<<<< HEAD
 } from "@/app/app/message/messageComponents/timeline/packetHelpers";
 import { StreamingHeader } from "@/app/app/message/messageComponents/timeline/headers/StreamingHeader";
 import { CollapsedHeader } from "@/app/app/message/messageComponents/timeline/headers/CollapsedHeader";
 import { ExpandedHeader } from "@/app/app/message/messageComponents/timeline/headers/ExpandedHeader";
+=======
+  stepHasCollapsedStreamingContent,
+} from "@/app/app/message/messageComponents/timeline/packetHelpers";
+import { useTimelineStepState } from "@/app/app/message/messageComponents/timeline/hooks/useTimelineStepState";
+import { StreamingHeader } from "@/app/app/message/messageComponents/timeline/headers/StreamingHeader";
+import { CompletedHeader } from "@/app/app/message/messageComponents/timeline/headers/CompletedHeader";
+>>>>>>> origin/main
 import { StoppedHeader } from "@/app/app/message/messageComponents/timeline/headers/StoppedHeader";
 import { ParallelStreamingHeader } from "@/app/app/message/messageComponents/timeline/headers/ParallelStreamingHeader";
 import { useStreamingStartTime } from "@/app/app/stores/useChatSessionStore";
 import { ExpandedTimelineContent } from "./ExpandedTimelineContent";
 import { CollapsedStreamingContent } from "./CollapsedStreamingContent";
+<<<<<<< HEAD
+=======
+import { TimelineRoot } from "@/app/app/message/messageComponents/timeline/primitives/TimelineRoot";
+import { TimelineHeaderRow } from "@/app/app/message/messageComponents/timeline/primitives/TimelineHeaderRow";
+>>>>>>> origin/main
 
 // =============================================================================
 // Private Wrapper Components
 // =============================================================================
 
 interface TimelineContainerProps {
+<<<<<<< HEAD
   className?: string;
   agent: FullChatState["assistant"];
+=======
+  agent: FullChatState["agent"];
+>>>>>>> origin/main
   headerContent?: React.ReactNode;
   children?: React.ReactNode;
 }
 
+<<<<<<< HEAD
 const TimelineContainer: React.FC<TimelineContainerProps> = ({
   className,
   agent,
@@ -55,6 +73,22 @@ const TimelineContainer: React.FC<TimelineContainerProps> = ({
     {children}
   </div>
 );
+=======
+function TimelineContainer({
+  agent,
+  headerContent,
+  children,
+}: TimelineContainerProps) {
+  return (
+    <TimelineRoot>
+      <TimelineHeaderRow left={<AgentAvatar agent={agent} size={24} />}>
+        {headerContent}
+      </TimelineHeaderRow>
+      {children}
+    </TimelineRoot>
+  );
+}
+>>>>>>> origin/main
 
 // =============================================================================
 // Main Component
@@ -79,8 +113,11 @@ export interface AgentTimelineProps {
   collapsible?: boolean;
   /** Title of the button to toggle the timeline */
   buttonTitle?: string;
+<<<<<<< HEAD
   /** Additional class names */
   className?: string;
+=======
+>>>>>>> origin/main
   /** Test ID for e2e testing */
   "data-testid"?: string;
   /** Processing duration in seconds (for completed messages) */
@@ -110,8 +147,12 @@ function areAgentTimelinePropsEqual(
     prev.processingDurationSeconds === next.processingDurationSeconds &&
     prev.collapsible === next.collapsible &&
     prev.buttonTitle === next.buttonTitle &&
+<<<<<<< HEAD
     prev.className === next.className &&
     prev.chatState.assistant?.id === next.chatState.assistant?.id &&
+=======
+    prev.chatState === next.chatState &&
+>>>>>>> origin/main
     prev.isGeneratingImage === next.isGeneratingImage &&
     prev.generatedImageCount === next.generatedImageCount &&
     prev.toolProcessingDuration === next.toolProcessingDuration
@@ -127,7 +168,10 @@ export const AgentTimeline = React.memo(function AgentTimeline({
   hasDisplayContent = false,
   collapsible = true,
   buttonTitle,
+<<<<<<< HEAD
   className,
+=======
+>>>>>>> origin/main
   "data-testid": testId,
   processingDurationSeconds,
   isGeneratingImage = false,
@@ -151,6 +195,13 @@ export const AgentTimeline = React.memo(function AgentTimeline({
     lastStepSupportsCollapsedStreaming,
   } = useTimelineMetrics(turnGroups, userStopped);
 
+<<<<<<< HEAD
+=======
+  // Extract memory text, operation, and whether this is a memory-only timeline
+  const { memoryText, memoryOperation, memoryId, memoryIndex, isMemoryOnly } =
+    useTimelineStepState(turnGroups);
+
+>>>>>>> origin/main
   // Check if last step is a search tool for INLINE render type
   const lastStepIsSearchTool = useMemo(
     () => lastStep && isSearchToolPackets(lastStep.packets),
@@ -177,6 +228,36 @@ export const AgentTimeline = React.memo(function AgentTimeline({
     return stepSupportsCollapsedStreaming(parallelActiveStep.packets);
   }, [parallelActiveStep]);
 
+<<<<<<< HEAD
+=======
+  const lastStepHasCollapsedContent = useMemo(() => {
+    if (!lastStep) return false;
+    return stepHasCollapsedStreamingContent(lastStep.packets);
+  }, [lastStep]);
+
+  const parallelActiveStepHasCollapsedContent = useMemo(() => {
+    if (!parallelActiveStep) return false;
+    return stepHasCollapsedStreamingContent(parallelActiveStep.packets);
+  }, [parallelActiveStep]);
+
+  const stoppedStepsCount = useMemo(() => {
+    if (!stopPacketSeen || !userStopped) {
+      return totalSteps;
+    }
+
+    let count = 0;
+    for (const turnGroup of turnGroups) {
+      for (const step of turnGroup.steps) {
+        if (stepHasCollapsedStreamingContent(step.packets)) {
+          count += 1;
+        }
+      }
+    }
+
+    return count;
+  }, [stopPacketSeen, userStopped, totalSteps, turnGroups]);
+
+>>>>>>> origin/main
   // Derive all UI state from inputs
   const {
     uiState,
@@ -197,17 +278,43 @@ export const AgentTimeline = React.memo(function AgentTimeline({
     lastTurnGroup,
     lastStep,
     lastStepSupportsCollapsedStreaming,
+<<<<<<< HEAD
     lastStepIsResearchAgent,
     parallelActiveStepSupportsCollapsedStreaming,
+=======
+    lastStepHasCollapsedContent,
+    lastStepIsResearchAgent,
+    parallelActiveStepSupportsCollapsedStreaming,
+    parallelActiveStepHasCollapsedContent,
+>>>>>>> origin/main
     isGeneratingImage,
     finalAnswerComing,
   });
 
+<<<<<<< HEAD
+=======
+  const headerIsInteractive = useMemo(() => {
+    if (!collapsible || isMemoryOnly) {
+      return false;
+    }
+
+    if (uiState === TimelineUIState.STOPPED) {
+      return stoppedStepsCount > 0;
+    }
+
+    return totalSteps > 0;
+  }, [collapsible, isMemoryOnly, uiState, stoppedStepsCount, totalSteps]);
+
+>>>>>>> origin/main
   // Determine render type override for collapsed streaming view
   const collapsedRenderTypeOverride = useMemo(() => {
     if (lastStepIsResearchAgent) return RenderType.HIGHLIGHT;
     if (lastStepIsSearchTool) return RenderType.INLINE;
+<<<<<<< HEAD
     return undefined;
+=======
+    return RenderType.COMPACT;
+>>>>>>> origin/main
   }, [lastStepIsResearchAgent, lastStepIsSearchTool]);
 
   // Header selection based on UI state
@@ -244,7 +351,11 @@ export const AgentTimeline = React.memo(function AgentTimeline({
       case TimelineUIState.STOPPED:
         return (
           <StoppedHeader
+<<<<<<< HEAD
             totalSteps={totalSteps}
+=======
+            totalSteps={stoppedStepsCount}
+>>>>>>> origin/main
             collapsible={collapsible}
             isExpanded={isExpanded}
             onToggle={handleToggle}
@@ -252,15 +363,25 @@ export const AgentTimeline = React.memo(function AgentTimeline({
         );
 
       case TimelineUIState.COMPLETED_COLLAPSED:
+<<<<<<< HEAD
         return (
           <CollapsedHeader
             totalSteps={totalSteps}
             collapsible={collapsible}
+=======
+      case TimelineUIState.COMPLETED_EXPANDED:
+        return (
+          <CompletedHeader
+            totalSteps={totalSteps}
+            collapsible={collapsible}
+            isExpanded={isExpanded}
+>>>>>>> origin/main
             onToggle={handleToggle}
             processingDurationSeconds={
               toolProcessingDuration ?? processingDurationSeconds
             }
             generatedImageCount={generatedImageCount}
+<<<<<<< HEAD
           />
         );
 
@@ -272,6 +393,13 @@ export const AgentTimeline = React.memo(function AgentTimeline({
             processingDurationSeconds={
               toolProcessingDuration ?? processingDurationSeconds
             }
+=======
+            isMemoryOnly={isMemoryOnly}
+            memoryText={memoryText}
+            memoryOperation={memoryOperation}
+            memoryId={memoryId}
+            memoryIndex={memoryIndex}
+>>>>>>> origin/main
           />
         );
 
@@ -290,7 +418,17 @@ export const AgentTimeline = React.memo(function AgentTimeline({
     headerText,
     buttonTitle,
     streamingStartTime,
+<<<<<<< HEAD
     totalSteps,
+=======
+    isMemoryOnly,
+    memoryText,
+    memoryOperation,
+    memoryId,
+    memoryIndex,
+    totalSteps,
+    stoppedStepsCount,
+>>>>>>> origin/main
     processingDurationSeconds,
     generatedImageCount,
     toolProcessingDuration,
@@ -300,6 +438,7 @@ export const AgentTimeline = React.memo(function AgentTimeline({
   if (uiState === TimelineUIState.EMPTY) {
     return (
       <TimelineContainer
+<<<<<<< HEAD
         className={className}
         agent={chatState.assistant}
         headerContent={
@@ -310,6 +449,12 @@ export const AgentTimeline = React.memo(function AgentTimeline({
               text03
               className="animate-shimmer bg-[length:200%_100%] bg-[linear-gradient(90deg,var(--shimmer-base)_10%,var(--shimmer-highlight)_40%,var(--shimmer-base)_70%)] bg-clip-text text-transparent"
             >
+=======
+        agent={chatState.agent}
+        headerContent={
+          <div className="flex w-full h-full items-center pl-[var(--timeline-header-padding-left)] pr-[var(--timeline-header-padding-right)]">
+            <Text as="p" mainUiAction text03 className="shimmer-text">
+>>>>>>> origin/main
               {headerText}
             </Text>
           </div>
@@ -320,13 +465,18 @@ export const AgentTimeline = React.memo(function AgentTimeline({
 
   // Display content only (no timeline steps) - but show header for image generation
   if (uiState === TimelineUIState.DISPLAY_CONTENT_ONLY) {
+<<<<<<< HEAD
     return (
       <TimelineContainer className={className} agent={chatState.assistant} />
     );
+=======
+    return <TimelineContainer agent={chatState.agent} />;
+>>>>>>> origin/main
   }
 
   return (
     <TimelineContainer
+<<<<<<< HEAD
       className={className}
       agent={chatState.assistant}
       headerContent={
@@ -334,6 +484,15 @@ export const AgentTimeline = React.memo(function AgentTimeline({
           className={cn(
             "flex w-full min-w-0 h-full items-center justify-between pl-2 pr-1 transition-colors duration-300",
             showTintedBackground && "bg-background-tint-00 rounded-t-12",
+=======
+      agent={chatState.agent}
+      headerContent={
+        <div
+          className={cn(
+            "flex flex-1 min-w-0 h-full items-center justify-between p-1 rounded-t-12 transition-colors duration-300",
+            headerIsInteractive && "hover:bg-background-tint-00",
+            showTintedBackground && "bg-background-tint-00",
+>>>>>>> origin/main
             showRoundedBottom && "rounded-b-12"
           )}
         >
@@ -363,6 +522,7 @@ export const AgentTimeline = React.memo(function AgentTimeline({
 
       {/* Expanded timeline view */}
       {isExpanded && (
+<<<<<<< HEAD
         <ExpandedTimelineContent
           turnGroups={turnGroups}
           chatState={chatState}
@@ -374,6 +534,21 @@ export const AgentTimeline = React.memo(function AgentTimeline({
           showStoppedStep={showStoppedStep}
           hasDoneIndicator={hasDoneIndicator}
         />
+=======
+        <div className="animate-in fade-in slide-in-from-top-2 duration-300">
+          <ExpandedTimelineContent
+            turnGroups={turnGroups}
+            chatState={chatState}
+            stopPacketSeen={stopPacketSeen}
+            stopReason={stopReason}
+            isSingleStep={isSingleStep}
+            userStopped={userStopped}
+            showDoneStep={showDoneStep}
+            showStoppedStep={showStoppedStep}
+            hasDoneIndicator={hasDoneIndicator}
+          />
+        </div>
+>>>>>>> origin/main
       )}
     </TimelineContainer>
   );

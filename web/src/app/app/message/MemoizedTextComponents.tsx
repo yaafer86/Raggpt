@@ -2,16 +2,27 @@ import {
   QuestionCardProps,
   DocumentCardProps,
 } from "@/components/search/results/Citation";
+<<<<<<< HEAD
 import { LoadedOnyxDocument, OnyxDocument } from "@/lib/search/interfaces";
+=======
+import {
+  LoadedOnyxDocument,
+  MinimalOnyxDocument,
+  OnyxDocument,
+} from "@/lib/search/interfaces";
+>>>>>>> origin/main
 import React, { memo, JSX, useMemo, useCallback } from "react";
 import { SourceIcon } from "@/components/SourceIcon";
 import { WebResultIcon } from "@/components/WebResultIcon";
 import { SubQuestionDetail, CitationMap } from "../interfaces";
 import { ValidSources } from "@/lib/types";
 import { ProjectFile } from "../projects/projectsService";
-import { BlinkingDot } from "./BlinkingDot";
+import { BlinkingBar } from "./BlinkingBar";
 import Text from "@/refresh-components/texts/Text";
+<<<<<<< HEAD
 import { cn } from "@/lib/utils";
+=======
+>>>>>>> origin/main
 import SourceTag from "@/refresh-components/buttons/source-tag/SourceTag";
 import {
   documentToSourceInfo,
@@ -19,6 +30,10 @@ import {
   getDisplayNameForSource,
 } from "@/refresh-components/buttons/source-tag/sourceTagUtils";
 import { openDocument } from "@/lib/search/utils";
+<<<<<<< HEAD
+=======
+import { ensureHrefProtocol } from "@/lib/utils";
+>>>>>>> origin/main
 
 export const MemoizedAnchor = memo(
   ({
@@ -36,7 +51,7 @@ export const MemoizedAnchor = memo(
     docs?: OnyxDocument[] | null;
     userFiles?: ProjectFile[] | null;
     citations?: CitationMap;
-    updatePresentingDocument: (doc: OnyxDocument) => void;
+    updatePresentingDocument: (doc: MinimalOnyxDocument) => void;
     href?: string;
     children: React.ReactNode;
   }): JSX.Element => {
@@ -69,7 +84,10 @@ export const MemoizedAnchor = memo(
             : undefined;
 
           if (!associatedDoc && !associatedSubQuestion) {
-            return <>{children}</>;
+            // Citation not resolved yet (data still streaming) — hide the
+            // raw [[N]](url) link entirely. It will render as a chip once
+            // the citation/document data arrives.
+            return <></>;
           }
 
           let icon: React.ReactNode = null;
@@ -153,7 +171,7 @@ export const MemoizedLink = memo(
     }, [document, updatePresentingDocument, question, openQuestion]);
 
     if (value?.toString().startsWith("*")) {
-      return <BlinkingDot addMargin />;
+      return <BlinkingBar addMargin />;
     } else if (value?.toString().startsWith("[")) {
       const sourceInfo = documentSourceInfo || questionSourceInfo;
       if (!sourceInfo) {
@@ -166,25 +184,45 @@ export const MemoizedLink = memo(
 
       return (
         <SourceTag
+<<<<<<< HEAD
           inlineCitation
+=======
+          variant="inlineCitation"
+>>>>>>> origin/main
           displayName={displayName}
           sources={[sourceInfo]}
           onSourceClick={handleSourceClick}
           showDetailsCard
+<<<<<<< HEAD
+=======
+          className="mr-0.5"
+>>>>>>> origin/main
         />
       );
     }
 
-    let url = href || rest.children?.toString();
-    if (url && !url.includes("://")) {
-      // Only add https:// if the URL doesn't already have a protocol
-      const httpsUrl = `https://${url}`;
-      try {
-        new URL(httpsUrl);
-        url = httpsUrl;
-      } catch {
-        // If not a valid URL, don't modify original url
-      }
+    const url = ensureHrefProtocol(href);
+
+    // Check if the link is to a file on the backend
+    const isChatFile = url?.includes("/api/chat/file/");
+    if (isChatFile && updatePresentingDocument) {
+      const fileId = url!.split("/api/chat/file/")[1]?.split(/[?#]/)[0] || "";
+      const filename = value?.toString() || "download";
+      return (
+        <a
+          href="#"
+          onClick={(e) => {
+            e.preventDefault();
+            updatePresentingDocument({
+              document_id: fileId,
+              semantic_identifier: filename,
+            });
+          }}
+          className="cursor-pointer text-link hover:text-link-hover"
+        >
+          {rest.children}
+        </a>
+      );
     }
 
     return (

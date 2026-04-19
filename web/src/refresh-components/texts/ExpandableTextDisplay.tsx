@@ -1,13 +1,17 @@
 "use client";
 
+<<<<<<< HEAD
 import { useState, useMemo, useRef, useLayoutEffect, useEffect } from "react";
+=======
+import { useState, useMemo, useRef, useEffect, useLayoutEffect } from "react";
+>>>>>>> origin/main
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import TruncateMarkup from "react-truncate-markup";
 import Modal from "@/refresh-components/Modal";
-import IconButton from "@/refresh-components/buttons/IconButton";
 import CopyIconButton from "@/refresh-components/buttons/CopyIconButton";
 import Text from "@/refresh-components/texts/Text";
 import { SvgDownload, SvgMaximize2, SvgX } from "@opal/icons";
+import { Button } from "@opal/components";
 import { cn } from "@/lib/utils";
 
 export interface ExpandableTextDisplayProps {
@@ -19,8 +23,8 @@ export interface ExpandableTextDisplayProps {
   displayContent?: string;
   /** Subtitle text (e.g., file size). If not provided, calculates from content */
   subtitle?: string;
-  /** Maximum lines to show in collapsed state (1-6). Values outside this range default to 5. */
-  maxLines?: 1 | 2 | 3 | 4 | 5 | 6;
+  /** Maximum lines to show in collapsed state (1-10). Values outside this range default to 8. */
+  maxLines?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
   /** Additional className for the container */
   className?: string;
   /** Optional custom renderer for content (e.g., markdown). Falls back to plain text.
@@ -82,12 +86,40 @@ function downloadAsTxt(content: string, filename: string) {
   }
 }
 
+/** Block-level HTML tags used by the snap algorithm to recurse into containers. */
+const CONTAINER_TAGS = new Set([
+  "UL",
+  "OL",
+  "LI",
+  "BLOCKQUOTE",
+  "DIV",
+  "DL",
+  "DD",
+  "TABLE",
+  "TBODY",
+  "THEAD",
+  "TR",
+  "TH",
+  "TD",
+  "SECTION",
+  "DETAILS",
+  "PRE",
+  "FIGURE",
+  "FIGCAPTION",
+  "ARTICLE",
+  "ASIDE",
+  "HEADER",
+  "FOOTER",
+  "MAIN",
+  "NAV",
+]);
+
 export default function ExpandableTextDisplay({
   title,
   content,
   displayContent,
   subtitle,
-  maxLines = 5,
+  maxLines = 8,
   className,
   renderContent,
   isStreaming = false,
@@ -95,12 +127,17 @@ export default function ExpandableTextDisplay({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isTruncated, setIsTruncated] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+<<<<<<< HEAD
   const prevIsStreamingRef = useRef(isStreaming);
+=======
+  const contentInnerRef = useRef<HTMLDivElement>(null);
+>>>>>>> origin/main
 
   const lineCount = useMemo(() => getLineCount(content), [content]);
   const contentSize = useMemo(() => getContentSize(content), [content]);
   const displaySubtitle = subtitle ?? contentSize;
 
+<<<<<<< HEAD
   // Detect truncation for renderContent mode (both streaming and static)
   // (TruncateMarkup's onTruncate handles plain text static mode)
   useLayoutEffect(() => {
@@ -111,10 +148,23 @@ export default function ExpandableTextDisplay({
       setIsTruncated(lineCount > maxLines);
     } else if (renderContent && scrollRef.current) {
       // For renderContent static mode, use scroll-based detection
+=======
+  // Truncation detection (read-only, doesn't need to block paint)
+  useEffect(() => {
+    if (renderContent && scrollRef.current) {
+      setIsTruncated(
+        scrollRef.current.scrollHeight > scrollRef.current.clientHeight
+      );
+    } else if (isStreaming) {
+      const textToCheck = displayContent ?? content;
+      setIsTruncated(getLineCount(textToCheck) > maxLines);
+    } else if (scrollRef.current) {
+>>>>>>> origin/main
       setIsTruncated(
         scrollRef.current.scrollHeight > scrollRef.current.clientHeight
       );
     }
+<<<<<<< HEAD
     // Plain text static mode is handled by TruncateMarkup's onTruncate
   }, [isStreaming, renderContent, content, displayContent, maxLines]);
 
@@ -127,13 +177,82 @@ export default function ExpandableTextDisplay({
   const handleTruncate = (wasTruncated: boolean) => {
     setIsTruncated(wasTruncated);
   };
+=======
+  }, [isStreaming, renderContent, content, displayContent, maxLines]);
+
+  // Shift content upward during streaming for renderContent mode,
+  // snapping to element boundaries so blocks are never partially clipped.
+  // Must block paint to avoid flicker.
+  useLayoutEffect(() => {
+    if (
+      !isStreaming ||
+      !renderContent ||
+      !scrollRef.current ||
+      !contentInnerRef.current
+    ) {
+      return;
+    }
+
+    const containerHeight = scrollRef.current.clientHeight;
+    const contentHeight = contentInnerRef.current.scrollHeight;
+    let overflow = Math.max(0, contentHeight - containerHeight);
+
+    if (overflow > 0) {
+      let blockParent: Element = contentInnerRef.current;
+      while (
+        blockParent.children.length === 1 &&
+        blockParent.children[0]!.children.length > 0
+      ) {
+        blockParent = blockParent.children[0]!;
+      }
+
+      contentInnerRef.current.style.transform = "translateY(0)";
+      const refTop = contentInnerRef.current.getBoundingClientRect().top;
+
+      let snapParent: Element = blockParent;
+      let snap = overflow;
+      while (true) {
+        let found = false;
+        for (let i = 0; i < snapParent.children.length; i++) {
+          const child = snapParent.children[i] as HTMLElement;
+          const rect = child.getBoundingClientRect();
+          const top = rect.top - refTop;
+          const bottom = top + rect.height;
+          if (top < snap && snap < bottom) {
+            if (
+              child.children.length > 0 &&
+              CONTAINER_TAGS.has(child.tagName)
+            ) {
+              snapParent = child;
+              found = true;
+              break;
+            }
+            snap = bottom;
+            found = true;
+            break;
+          }
+        }
+        if (!found) break;
+        if (snap !== overflow) break;
+      }
+      overflow = snap;
+    }
+
+    contentInnerRef.current.style.transform =
+      overflow > 0 ? `translateY(-${overflow}px)` : "translateY(0)";
+  }, [isStreaming, renderContent, content, displayContent, maxLines]);
+>>>>>>> origin/main
 
   const handleDownload = () => {
     const sanitizedTitle = title.replace(/[^a-z0-9]/gi, "_").toLowerCase();
     downloadAsTxt(content, sanitizedTitle);
   };
 
+<<<<<<< HEAD
   // Map maxLines to Tailwind line-clamp classes (fallback to 5 for invalid runtime values)
+=======
+  // Map maxLines to Tailwind line-clamp classes (fallback to 8 for invalid runtime values)
+>>>>>>> origin/main
   const lineClampClass =
     {
       1: "line-clamp-1",
@@ -142,7 +261,15 @@ export default function ExpandableTextDisplay({
       4: "line-clamp-4",
       5: "line-clamp-5",
       6: "line-clamp-6",
+<<<<<<< HEAD
     }[maxLines] ?? "line-clamp-5";
+=======
+      7: "line-clamp-7",
+      8: "line-clamp-8",
+      9: "line-clamp-9",
+      10: "line-clamp-10",
+    }[maxLines] ?? "line-clamp-8";
+>>>>>>> origin/main
 
   // Single container for renderContent mode (both streaming and static)
   // Keeps scrollRef alive across the streaming → static transition
@@ -150,6 +277,7 @@ export default function ExpandableTextDisplay({
     const textToDisplay = displayContent ?? content;
 
     if (isStreaming) {
+<<<<<<< HEAD
       // During streaming: show last N lines with top ellipsis if truncated
       const { lines, hasTruncation } = getLastLines(textToDisplay, maxLines);
       return (
@@ -160,13 +288,41 @@ export default function ExpandableTextDisplay({
             </Text>
           )}
           {renderContent!(hasTruncation ? "\n" + lines : lines, false)}
+=======
+      // During streaming: use max-height with overflow-hidden and CSS transform to shift
+      // content upward, showing the latest content from the bottom without scroll jitter.
+      // Line height is approximately 1.5rem (24px) for body text.
+      // We show a top ellipsis indicator when content is truncated.
+      return (
+        <div>
+          {isTruncated && (
+            <Text as="p" text03 mainUiMuted className="!my-0">
+              …
+            </Text>
+          )}
+          <div
+            ref={scrollRef}
+            className="overflow-hidden"
+            style={{ maxHeight: `calc(${maxLines} * 1.5rem)` }}
+          >
+            <div ref={contentInnerRef}>
+              {renderContent!(textToDisplay, false)}
+            </div>
+          </div>
+>>>>>>> origin/main
         </div>
       );
     }
 
+<<<<<<< HEAD
     // Static mode: use line-clamp for bottom truncation
     return (
       <div ref={scrollRef} className={cn("no-scrollbar", lineClampClass)}>
+=======
+    // Static mode: use CSS line-clamp for bottom truncation
+    return (
+      <div ref={scrollRef} className={cn("overflow-hidden", lineClampClass)}>
+>>>>>>> origin/main
         {renderContent!(textToDisplay, false)}
       </div>
     );
@@ -191,6 +347,7 @@ export default function ExpandableTextDisplay({
     );
   };
 
+<<<<<<< HEAD
   // Render plain text static (TruncateMarkup for reliable truncation)
   const renderPlainTextStatic = () => (
     <TruncateMarkup lines={maxLines} ellipsis="…" onTruncate={handleTruncate}>
@@ -200,12 +357,22 @@ export default function ExpandableTextDisplay({
         </Text>
       </div>
     </TruncateMarkup>
+=======
+  // Render plain text static (CSS line-clamp + scroll-based truncation detection)
+  const renderPlainTextStatic = () => (
+    <div ref={scrollRef} className={cn("overflow-hidden", lineClampClass)}>
+      <Text as="span" mainUiMuted text03 className="whitespace-pre-wrap">
+        {displayContent ?? content}
+      </Text>
+    </div>
+>>>>>>> origin/main
   );
 
   return (
     <>
       {/* Collapsed View */}
       <div className={cn("w-full flex", className)}>
+<<<<<<< HEAD
         {renderContent
           ? renderContentWithRef()
           : isStreaming
@@ -218,6 +385,23 @@ export default function ExpandableTextDisplay({
           {isTruncated && (
             <IconButton
               internal
+=======
+        <div className="flex-1 min-w-0">
+          {renderContent
+            ? renderContentWithRef()
+            : isStreaming
+              ? renderPlainTextStreaming()
+              : renderPlainTextStatic()}
+        </div>
+
+        {/* Expand button - only show when content is truncated */}
+
+        <div className="flex justify-end self-end mt-1 w-8">
+          {isTruncated && (
+            <Button
+              prominence="tertiary"
+              size="sm"
+>>>>>>> origin/main
               icon={SvgMaximize2}
               tooltip="View Full Text"
               onClick={() => setIsModalOpen(true)}
@@ -228,7 +412,7 @@ export default function ExpandableTextDisplay({
 
       {/* Expanded Modal */}
       <Modal open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <Modal.Content height="lg" width="md-sm" preventAccidentalClose={false}>
+        <Modal.Content height="lg" width="lg" preventAccidentalClose={false}>
           {/* Header */}
           <div className="flex items-start justify-between px-4 py-3">
             <div className="flex flex-col">
@@ -244,9 +428,10 @@ export default function ExpandableTextDisplay({
               </DialogPrimitive.Description>
             </div>
             <DialogPrimitive.Close asChild>
-              <IconButton
+              <Button
                 icon={SvgX}
-                internal
+                prominence="tertiary"
+                size="sm"
                 onClick={() => setIsModalOpen(false)}
               />
             </DialogPrimitive.Close>
@@ -272,12 +457,14 @@ export default function ExpandableTextDisplay({
             </div>
             <div className="flex items-center gap-1 bg-background-tint-00 p-1 rounded-12">
               <CopyIconButton
-                internal
+                prominence="tertiary"
+                size="sm"
                 getCopyText={() => content}
                 tooltip="Copy"
               />
-              <IconButton
-                internal
+              <Button
+                prominence="tertiary"
+                size="sm"
                 icon={SvgDownload}
                 tooltip="Download"
                 onClick={handleDownload}

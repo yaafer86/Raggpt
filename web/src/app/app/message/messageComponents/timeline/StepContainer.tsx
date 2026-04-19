@@ -1,10 +1,20 @@
 import React, { FunctionComponent } from "react";
 import { cn } from "@/lib/utils";
+<<<<<<< HEAD
 import { SvgFold, SvgExpand } from "@opal/icons";
 import Button from "@/refresh-components/buttons/Button";
 import IconButton from "@/refresh-components/buttons/IconButton";
 import { IconProps } from "@opal/types";
 import Text from "@/refresh-components/texts/Text";
+=======
+import { IconProps } from "@opal/types";
+import { TimelineRow } from "@/app/app/message/messageComponents/timeline/primitives/TimelineRow";
+import {
+  TimelineSurface,
+  TimelineSurfaceBackground,
+} from "@/app/app/message/messageComponents/timeline/primitives/TimelineSurface";
+import { TimelineStepContent } from "@/app/app/message/messageComponents/timeline/primitives/TimelineStepContent";
+>>>>>>> origin/main
 
 export interface StepContainerProps {
   /** Main content */
@@ -23,8 +33,11 @@ export interface StepContainerProps {
   collapsible?: boolean;
   /** Collapse button shown only when renderer supports collapsible mode */
   supportsCollapsible?: boolean;
+<<<<<<< HEAD
   /** Additional class names */
   className?: string;
+=======
+>>>>>>> origin/main
   /** Last step (no bottom connector) */
   isLastStep?: boolean;
   /** First step (top padding instead of connector) */
@@ -37,6 +50,13 @@ export interface StepContainerProps {
   collapsedIcon?: FunctionComponent<IconProps>;
   /** Remove right padding (for reasoning content) */
   noPaddingRight?: boolean;
+<<<<<<< HEAD
+=======
+  /** Render without rail (for nested/parallel content) */
+  withRail?: boolean;
+  /** Override the surface background variant */
+  surfaceBackground?: TimelineSurfaceBackground;
+>>>>>>> origin/main
 }
 
 /** Visual wrapper for timeline steps - icon, connector line, header, and content */
@@ -51,11 +71,15 @@ export function StepContainer({
   supportsCollapsible = false,
   isLastStep = false,
   isFirstStep = false,
+<<<<<<< HEAD
   className,
+=======
+>>>>>>> origin/main
   hideHeader = false,
   isHover = false,
   collapsedIcon: CollapsedIconComponent,
   noPaddingRight = false,
+<<<<<<< HEAD
 }: StepContainerProps) {
   const showCollapseControls = collapsible && supportsCollapsible && onToggle;
 
@@ -132,6 +156,60 @@ export function StepContainer({
         </div>
       </div>
     </div>
+=======
+  withRail = true,
+  surfaceBackground,
+}: StepContainerProps) {
+  const iconNode = StepIconComponent ? (
+    <StepIconComponent
+      className={cn(
+        "h-[var(--timeline-icon-size)] w-[var(--timeline-icon-size)] stroke-text-02",
+        isHover && "stroke-text-04"
+      )}
+    />
+  ) : null;
+
+  const content = (
+    <TimelineSurface
+      className="flex-1 flex flex-col"
+      isHover={isHover}
+      roundedBottom={isLastStep}
+      background={surfaceBackground}
+    >
+      <TimelineStepContent
+        header={header}
+        buttonTitle={buttonTitle}
+        isExpanded={isExpanded}
+        onToggle={onToggle}
+        collapsible={collapsible}
+        supportsCollapsible={supportsCollapsible}
+        hideHeader={hideHeader}
+        collapsedIcon={CollapsedIconComponent}
+        noPaddingRight={noPaddingRight}
+        surfaceBackground={surfaceBackground}
+      >
+        {children}
+      </TimelineStepContent>
+    </TimelineSurface>
+  );
+
+  if (!withRail) {
+    return <div className="flex w-full">{content}</div>;
+  }
+
+  return (
+    <TimelineRow
+      railVariant="rail"
+      icon={iconNode}
+      showIcon={!hideHeader && Boolean(StepIconComponent)}
+      iconRowVariant={hideHeader ? "compact" : "default"}
+      isFirst={isFirstStep}
+      isLast={isLastStep}
+      isHover={isHover}
+    >
+      {content}
+    </TimelineRow>
+>>>>>>> origin/main
   );
 }
 

@@ -27,7 +27,7 @@ def build_opencode_config(
         api_base: Optional custom API base URL
         disabled_tools: Optional list of tools to disable (e.g., ["question", "webfetch"])
         dev_mode: If True, allow all external directories. If False (Docker/Kubernetes),
-                  only whitelist /workspace/files and /workspace/demo-data.
+                  only whitelist /workspace/files and /workspace/demo_data.
 
     Returns:
         Configuration dict ready to be serialized to JSON
@@ -85,9 +85,12 @@ def build_opencode_config(
     # Add provider to config
     config["provider"][provider] = provider_config
 
-    # Set default tool permission
+    # Set default tool permissions
+    # Order matters: last matching rule wins
+    # Allow all files first, then deny specific files
     config["permission"] = {
         "bash": {
+            # Dangerous commands
             "rm": "deny",
             "ssh": "deny",
             "scp": "deny",
@@ -96,13 +99,41 @@ def build_opencode_config(
             "telnet": "deny",
             "nc": "deny",
             "netcat": "deny",
+            # Block file reading commands to force use of read tool with permissions
+            "tac": "deny",
+            "nl": "deny",
+            "od": "deny",
+            "xxd": "deny",
+            "hexdump": "deny",
+            "strings": "deny",
+            "base64": "deny",
             "*": "allow",  # Allow other bash commands
         },
-        "edit": "allow",
-        "write": "allow",
-        "read": "allow",
-        "grep": "allow",
-        "glob": "allow",
+        "edit": {
+            "opencode.json": "deny",
+            "**/opencode.json": "deny",
+            "*": "allow",
+        },
+        "write": {
+            "opencode.json": "deny",
+            "**/opencode.json": "deny",
+            "*": "allow",
+        },
+        "read": {
+            "*": "allow",
+            "opencode.json": "deny",
+            "**/opencode.json": "deny",
+        },
+        "grep": {
+            "*": "allow",
+            "opencode.json": "deny",
+            "**/opencode.json": "deny",
+        },
+        "glob": {
+            "*": "allow",
+            "opencode.json": "deny",
+            "**/opencode.json": "deny",
+        },
         "list": "allow",
         "lsp": "allow",
         "patch": "allow",
@@ -119,8 +150,8 @@ def build_opencode_config(
                 "*": "deny",  # Deny all external directories by default
                 "/workspace/files": "allow",  # Allow files directory
                 "/workspace/files/**": "allow",  # Allow files directory contents
-                "/workspace/demo-data": "allow",  # Allow demo data directory
-                "/workspace/demo-data/**": "allow",  # Allow demo data directory contents
+                "/workspace/demo_data": "allow",  # Allow demo data directory
+                "/workspace/demo_data/**": "allow",  # Allow demo data directory contents
             }
         ),
     }

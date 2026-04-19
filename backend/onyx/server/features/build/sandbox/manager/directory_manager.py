@@ -195,8 +195,7 @@ class DirectoryManager:
         persona = get_persona_info(user_work_area, user_level)
         if not persona:
             logger.debug(
-                f"No persona found for work_area={user_work_area}, "
-                f"level={user_level}, skipping org_info setup"
+                f"No persona found for work_area={user_work_area}, level={user_level}, skipping org_info setup"
             )
             return
 
@@ -244,9 +243,11 @@ class DirectoryManager:
                 )
 
         # Create additional output directories for generated content
-        (output_dir / "slides").mkdir(parents=True, exist_ok=True)
         (output_dir / "markdown").mkdir(parents=True, exist_ok=True)
-        (output_dir / "graphs").mkdir(parents=True, exist_ok=True)
+        # TODO: no images for now
+        # (output_dir / "slides").mkdir(parents=True, exist_ok=True)
+        # TODO: No graphs for now
+        # (output_dir / "graphs").mkdir(parents=True, exist_ok=True)
 
     def setup_venv(self, sandbox_path: Path) -> Path:
         """Copy virtual environment template.
@@ -271,6 +272,8 @@ class DirectoryManager:
         disabled_tools: list[str] | None = None,
         user_name: str | None = None,
         user_role: str | None = None,
+        use_demo_data: bool = False,
+        include_org_info: bool = False,
     ) -> None:
         """Generate AGENTS.md with dynamic configuration.
 
@@ -286,6 +289,8 @@ class DirectoryManager:
             disabled_tools: List of disabled tools
             user_name: User's name for personalization
             user_role: User's role/title for personalization
+            use_demo_data: If True, exclude user context from AGENTS.md
+            include_org_info: Whether to include the org_info section (demo data mode)
         """
         agent_md_path = sandbox_path / "AGENTS.md"
         if agent_md_path.exists():
@@ -305,6 +310,8 @@ class DirectoryManager:
             disabled_tools=disabled_tools,
             user_name=user_name,
             user_role=user_role,
+            use_demo_data=use_demo_data,
+            include_org_info=include_org_info,
         )
 
         # Write the generated content
@@ -382,7 +389,7 @@ class DirectoryManager:
             disabled_tools: Optional list of tools to disable (e.g., ["question", "webfetch"])
             overwrite: If True, overwrite existing config. If False, preserve existing config.
             dev_mode: If True, allow all external directories (local dev).
-                      If False (default), only whitelist /workspace/files and /workspace/demo-data.
+                      If False (default), only whitelist /workspace/files and /workspace/demo_data.
         """
         config_path = sandbox_path / "opencode.json"
         if not overwrite and config_path.exists():

@@ -1,11 +1,18 @@
+<<<<<<< HEAD
 import React from "react";
+=======
+>>>>>>> origin/main
 import { SvgSearch, SvgSearchMenu } from "@opal/icons";
 import { SearchToolPacket } from "@/app/app/services/streamingModels";
 import {
   MessageRenderer,
   RenderType,
 } from "@/app/app/message/messageComponents/interfaces";
+<<<<<<< HEAD
 import { BlinkingDot } from "@/app/app/message/BlinkingDot";
+=======
+import { BlinkingBar } from "@/app/app/message/BlinkingBar";
+>>>>>>> origin/main
 import { OnyxDocument } from "@/lib/search/interfaces";
 import { ValidSources } from "@/lib/types";
 import { SearchChipList, SourceInfo } from "./SearchChipList";
@@ -62,7 +69,11 @@ export const InternalSearchToolRenderer: MessageRenderer<
   children,
 }) => {
   const searchState = constructCurrentSearchState(packets);
+<<<<<<< HEAD
   const { queries, results } = searchState;
+=======
+  const { queries, results, isComplete } = searchState;
+>>>>>>> origin/main
 
   const isCompact = renderType === RenderType.COMPACT;
   const isHighlight = renderType === RenderType.HIGHLIGHT;
@@ -76,9 +87,16 @@ export const InternalSearchToolRenderer: MessageRenderer<
     return children([
       {
         icon: SvgSearchMenu,
+<<<<<<< HEAD
         status: null,
         content: <div />,
         supportsCollapsible: true,
+=======
+        status: queriesHeader,
+        content: <></>,
+        supportsCollapsible: true,
+        timelineLayout: "timeline",
+>>>>>>> origin/main
       },
     ]);
   }
@@ -90,9 +108,16 @@ export const InternalSearchToolRenderer: MessageRenderer<
         icon: null,
         status: null,
         supportsCollapsible: true,
+<<<<<<< HEAD
         content: (
           <div className="flex flex-col">
             <Text as="p" text02 className="text-sm mb-1">
+=======
+        timelineLayout: "content",
+        content: (
+          <div className="flex flex-col">
+            <Text as="p" text04 mainUiMuted className="mb-1">
+>>>>>>> origin/main
               {queriesHeader}
             </Text>
             <SearchChipList
@@ -108,7 +133,19 @@ export const InternalSearchToolRenderer: MessageRenderer<
                   window.open(doc.link, "_blank", "noopener,noreferrer");
                 }
               }}
+<<<<<<< HEAD
               emptyState={!stopPacketSeen ? <BlinkingDot /> : undefined}
+=======
+              emptyState={
+                !isComplete ? (
+                  <BlinkingBar />
+                ) : (
+                  <Text as="p" text04 mainUiMuted>
+                    No results found
+                  </Text>
+                )
+              }
+>>>>>>> origin/main
             />
           </div>
         ),
@@ -125,6 +162,10 @@ export const InternalSearchToolRenderer: MessageRenderer<
           icon: null,
           status: queriesHeader,
           supportsCollapsible: true,
+<<<<<<< HEAD
+=======
+          timelineLayout: "content",
+>>>>>>> origin/main
           content: (
             <SearchChipList
               items={queries}
@@ -132,7 +173,11 @@ export const InternalSearchToolRenderer: MessageRenderer<
               expansionCount={QUERIES_PER_EXPANSION}
               getKey={(_, index) => index}
               toSourceInfo={queryToSourceInfo}
+<<<<<<< HEAD
               emptyState={!stopPacketSeen ? <BlinkingDot /> : undefined}
+=======
+              emptyState={!stopPacketSeen ? <BlinkingBar /> : undefined}
+>>>>>>> origin/main
               showDetailsCard={false}
               isQuery={true}
             />
@@ -147,6 +192,10 @@ export const InternalSearchToolRenderer: MessageRenderer<
         icon: null,
         status: "Reading",
         supportsCollapsible: true,
+<<<<<<< HEAD
+=======
+        timelineLayout: "content",
+>>>>>>> origin/main
         content: (
           <SearchChipList
             items={results}
@@ -161,7 +210,19 @@ export const InternalSearchToolRenderer: MessageRenderer<
                 window.open(doc.link, "_blank", "noopener,noreferrer");
               }
             }}
+<<<<<<< HEAD
             emptyState={!stopPacketSeen ? <BlinkingDot /> : undefined}
+=======
+            emptyState={
+              !isComplete ? (
+                <BlinkingBar />
+              ) : (
+                <Text as="p" text04 mainUiMuted>
+                  No results found
+                </Text>
+              )
+            }
+>>>>>>> origin/main
           />
         ),
       },
@@ -174,6 +235,10 @@ export const InternalSearchToolRenderer: MessageRenderer<
       icon: SvgSearchMenu,
       status: queriesHeader,
       supportsCollapsible: true,
+<<<<<<< HEAD
+=======
+      timelineLayout: "timeline",
+>>>>>>> origin/main
       content: (
         <div className="flex flex-col">
           {!isCompact && (
@@ -183,7 +248,11 @@ export const InternalSearchToolRenderer: MessageRenderer<
               expansionCount={QUERIES_PER_EXPANSION}
               getKey={(_, index) => index}
               toSourceInfo={queryToSourceInfo}
+<<<<<<< HEAD
               emptyState={!stopPacketSeen ? <BlinkingDot /> : undefined}
+=======
+              emptyState={!stopPacketSeen ? <BlinkingBar /> : undefined}
+>>>>>>> origin/main
               showDetailsCard={false}
               isQuery={true}
             />
@@ -192,8 +261,13 @@ export const InternalSearchToolRenderer: MessageRenderer<
           {(results.length > 0 || queries.length > 0) && (
             <>
               {!isCompact && (
+<<<<<<< HEAD
                 <Text as="p" mainUiMuted text03>
                   Reading:
+=======
+                <Text as="p" mainUiMuted text04>
+                  Reading
+>>>>>>> origin/main
                 </Text>
               )}
               <SearchChipList
@@ -209,7 +283,19 @@ export const InternalSearchToolRenderer: MessageRenderer<
                     window.open(doc.link, "_blank", "noopener,noreferrer");
                   }
                 }}
+<<<<<<< HEAD
                 emptyState={!stopPacketSeen ? <BlinkingDot /> : undefined}
+=======
+                emptyState={
+                  !isComplete ? (
+                    <BlinkingBar />
+                  ) : (
+                    <Text as="p" text03 mainUiMuted>
+                      No results found
+                    </Text>
+                  )
+                }
+>>>>>>> origin/main
               />
             </>
           )}

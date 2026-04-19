@@ -1,6 +1,10 @@
 import os
 
 import pytest
+from tenacity import retry
+from tenacity import retry_if_exception_type
+from tenacity import stop_after_attempt
+from tenacity import wait_exponential
 
 from onyx.natural_language_processing.search_nlp_models import EmbeddingModel
 from shared_configs.enums import EmbedTextType
@@ -63,27 +67,6 @@ def test_cohere_embedding(cohere_embedding_model: EmbeddingModel) -> None:
 
 
 @pytest.fixture
-def litellm_embedding_model() -> EmbeddingModel:
-    return EmbeddingModel(
-        server_host="localhost",
-        server_port=9000,
-        model_name="text-embedding-3-small",
-        normalize=True,
-        query_prefix=None,
-        passage_prefix=None,
-        api_key=os.environ["LITELLM_API_KEY"],
-        provider_type=EmbeddingProvider.LITELLM,
-        api_url=os.environ["LITELLM_API_URL"],
-    )
-
-
-@pytest.mark.skip(reason="re-enable when we can get the correct litellm key and url")
-def test_litellm_embedding(litellm_embedding_model: EmbeddingModel) -> None:
-    _run_embeddings(VALID_SAMPLE, litellm_embedding_model, 1536)
-    _run_embeddings(TOO_LONG_SAMPLE, litellm_embedding_model, 1536)
-
-
-@pytest.fixture
 def local_nomic_embedding_model() -> EmbeddingModel:
     return EmbeddingModel(
         server_host="localhost",
@@ -118,6 +101,14 @@ def azure_embedding_model() -> EmbeddingModel:
     )
 
 
+# Azure has strict rate limits on their embedding API, so we retry with exponential
+# backoff to handle transient RateLimitError responses
+@retry(
+    retry=retry_if_exception_type(RuntimeError),
+    stop=stop_after_attempt(5),
+    wait=wait_exponential(multiplier=1, min=1, max=10),
+    reraise=True,
+)
 def test_azure_embedding(azure_embedding_model: EmbeddingModel) -> None:
     _run_embeddings(VALID_SAMPLE, azure_embedding_model, 1536)
     _run_embeddings(TOO_LONG_SAMPLE, azure_embedding_model, 1536)
