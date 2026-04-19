@@ -1,10 +1,17 @@
+<<<<<<< HEAD
 import React from "react";
+=======
+>>>>>>> origin/main
 import { FetchToolPacket } from "@/app/app/services/streamingModels";
 import {
   MessageRenderer,
   RenderType,
 } from "@/app/app/message/messageComponents/interfaces";
+<<<<<<< HEAD
 import { BlinkingDot } from "@/app/app/message/BlinkingDot";
+=======
+import { BlinkingBar } from "@/app/app/message/BlinkingBar";
+>>>>>>> origin/main
 import { OnyxDocument } from "@/lib/search/interfaces";
 import { ValidSources } from "@/lib/types";
 import { SearchChipList, SourceInfo } from "../search/SearchChipList";
@@ -64,9 +71,16 @@ export const FetchToolRenderer: MessageRenderer<FetchToolPacket, {}> = ({
     return children([
       {
         icon: SvgCircle,
+<<<<<<< HEAD
         status: null,
         content: <div />,
         supportsCollapsible: false,
+=======
+        status: "Reading",
+        content: <div />,
+        supportsCollapsible: false,
+        timelineLayout: "timeline",
+>>>>>>> origin/main
       },
     ]);
   }
@@ -81,6 +95,10 @@ export const FetchToolRenderer: MessageRenderer<FetchToolPacket, {}> = ({
         icon: null,
         status: null,
         supportsCollapsible: false,
+<<<<<<< HEAD
+=======
+        timelineLayout: "content",
+>>>>>>> origin/main
         content: (
           <div className="flex flex-col">
             <Text as="p" text02 className="text-sm mb-1">
@@ -96,7 +114,11 @@ export const FetchToolRenderer: MessageRenderer<FetchToolPacket, {}> = ({
                 onClick={(doc: OnyxDocument) => {
                   if (doc.link) window.open(doc.link, "_blank");
                 }}
+<<<<<<< HEAD
                 emptyState={!stopPacketSeen ? <BlinkingDot /> : undefined}
+=======
+                emptyState={!stopPacketSeen ? <BlinkingBar /> : undefined}
+>>>>>>> origin/main
               />
             ) : displayUrls ? (
               <SearchChipList
@@ -106,10 +128,17 @@ export const FetchToolRenderer: MessageRenderer<FetchToolPacket, {}> = ({
                 getKey={(url: string) => url}
                 toSourceInfo={urlToSourceInfo}
                 onClick={(url: string) => window.open(url, "_blank")}
+<<<<<<< HEAD
                 emptyState={!stopPacketSeen ? <BlinkingDot /> : undefined}
               />
             ) : (
               !stopPacketSeen && <BlinkingDot />
+=======
+                emptyState={!stopPacketSeen ? <BlinkingBar /> : undefined}
+              />
+            ) : (
+              !stopPacketSeen && <BlinkingBar />
+>>>>>>> origin/main
             )}
           </div>
         ),
@@ -122,6 +151,10 @@ export const FetchToolRenderer: MessageRenderer<FetchToolPacket, {}> = ({
       icon: SvgCircle,
       status: "Reading",
       supportsCollapsible: false,
+<<<<<<< HEAD
+=======
+      timelineLayout: "timeline",
+>>>>>>> origin/main
       content: (
         <div className="flex flex-col">
           {displayDocuments ? (
@@ -134,7 +167,11 @@ export const FetchToolRenderer: MessageRenderer<FetchToolPacket, {}> = ({
               onClick={(doc: OnyxDocument) => {
                 if (doc.link) window.open(doc.link, "_blank");
               }}
+<<<<<<< HEAD
               emptyState={!stopPacketSeen ? <BlinkingDot /> : undefined}
+=======
+              emptyState={!stopPacketSeen ? <BlinkingBar /> : undefined}
+>>>>>>> origin/main
             />
           ) : displayUrls ? (
             <SearchChipList
@@ -144,11 +181,19 @@ export const FetchToolRenderer: MessageRenderer<FetchToolPacket, {}> = ({
               getKey={(url: string) => url}
               toSourceInfo={urlToSourceInfo}
               onClick={(url: string) => window.open(url, "_blank")}
+<<<<<<< HEAD
               emptyState={!stopPacketSeen ? <BlinkingDot /> : undefined}
             />
           ) : (
             <div className="flex flex-wrap gap-x-2 gap-y-2 ml-1">
               {!stopPacketSeen && <BlinkingDot />}
+=======
+              emptyState={!stopPacketSeen ? <BlinkingBar /> : undefined}
+            />
+          ) : (
+            <div className="flex flex-wrap gap-x-2 gap-y-2 ml-1">
+              {!stopPacketSeen && <BlinkingBar />}
+>>>>>>> origin/main
             </div>
           )}
         </div>

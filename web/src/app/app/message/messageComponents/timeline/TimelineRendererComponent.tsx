@@ -22,6 +22,11 @@ export interface TimelineRendererResult extends RendererResult {
   isLastStep: boolean;
   /** Hover state from parent */
   isHover: boolean;
+<<<<<<< HEAD
+=======
+  /** Whether parent should wrap with StepContainer or render raw content */
+  timelineLayout: "timeline" | "content";
+>>>>>>> origin/main
 }
 
 // All renderers return an array of results
@@ -32,8 +37,6 @@ export interface TimelineRendererComponentProps {
   packets: Packet[];
   /** Chat state for rendering */
   chatState: FullChatState;
-  /** Completion callback */
-  onComplete: () => void;
   /** Whether to animate streaming */
   animate: boolean;
   /** Whether stop packet has been seen */
@@ -59,7 +62,7 @@ function arePropsEqual(
   next: TimelineRendererComponentProps
 ): boolean {
   return (
-    prev.packets.length === next.packets.length &&
+    prev.packets === next.packets &&
     prev.stopPacketSeen === next.stopPacketSeen &&
     prev.stopReason === next.stopReason &&
     prev.animate === next.animate &&
@@ -75,7 +78,6 @@ export const TimelineRendererComponent = React.memo(
   function TimelineRendererComponent({
     packets,
     chatState,
-    onComplete,
     animate,
     stopPacketSeen,
     stopReason,
@@ -98,6 +100,10 @@ export const TimelineRendererComponent = React.memo(
           status: null,
           content: <></>,
           supportsCollapsible: false,
+<<<<<<< HEAD
+=======
+          timelineLayout: "timeline",
+>>>>>>> origin/main
           isExpanded,
           onToggle: handleToggle,
           renderType,
@@ -115,13 +121,17 @@ export const TimelineRendererComponent = React.memo(
       renderType,
       isLastStep: isLastStep ?? true,
       isHover,
+<<<<<<< HEAD
+=======
+      timelineLayout: result.timelineLayout ?? "timeline",
+>>>>>>> origin/main
     });
 
     return (
       <RendererFn
         packets={packets as any}
         state={chatState}
-        onComplete={onComplete}
+        onComplete={() => {}}
         animate={animate}
         renderType={renderType}
         stopPacketSeen={stopPacketSeen}

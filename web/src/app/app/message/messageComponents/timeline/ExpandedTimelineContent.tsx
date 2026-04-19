@@ -8,6 +8,7 @@ import { SvgCheckCircle, SvgStopCircle } from "@opal/icons";
 import { IconProps } from "@opal/types";
 import {
   TimelineRendererComponent,
+<<<<<<< HEAD
   TimelineRendererResult,
   TimelineRendererOutput,
 } from "./TimelineRendererComponent";
@@ -17,6 +18,17 @@ import {
   isResearchAgentPackets,
   isSearchToolPackets,
   isReasoningPackets,
+=======
+  TimelineRendererOutput,
+  TimelineRendererResult,
+} from "./TimelineRendererComponent";
+import { ParallelTimelineTabs } from "./ParallelTimelineTabs";
+import { StepContainer } from "./StepContainer";
+import { TimelineStepComposer } from "./TimelineStepComposer";
+import {
+  isSearchToolPackets,
+  isPythonToolPackets,
+>>>>>>> origin/main
 } from "@/app/app/message/messageComponents/timeline/packetHelpers";
 
 // =============================================================================
@@ -34,8 +46,11 @@ interface TimelineStepProps {
   isStreaming?: boolean;
 }
 
+<<<<<<< HEAD
 const noopCallback = () => {};
 
+=======
+>>>>>>> origin/main
 const TimelineStep = React.memo(function TimelineStep({
   step,
   chatState,
@@ -46,14 +61,18 @@ const TimelineStep = React.memo(function TimelineStep({
   isSingleStep,
   isStreaming = false,
 }: TimelineStepProps) {
+<<<<<<< HEAD
   const isResearchAgent = useMemo(
     () => isResearchAgentPackets(step.packets),
     [step.packets]
   );
+=======
+>>>>>>> origin/main
   const isSearchTool = useMemo(
     () => isSearchToolPackets(step.packets),
     [step.packets]
   );
+<<<<<<< HEAD
   const isReasoning = useMemo(
     () => isReasoningPackets(step.packets),
     [step.packets]
@@ -106,17 +125,48 @@ const TimelineStep = React.memo(function TimelineStep({
       isLastStep,
       isSingleStep,
     ]
+=======
+  const isPythonTool = useMemo(
+    () => isPythonToolPackets(step.packets),
+    [step.packets]
+  );
+  const getCollapsedIcon = useCallback(
+    (result: TimelineRendererResult) =>
+      isSearchTool ? (result.icon as FunctionComponent<IconProps>) : undefined,
+    [isSearchTool]
+  );
+
+  const renderStep = useCallback(
+    (results: TimelineRendererOutput) => (
+      <TimelineStepComposer
+        results={results}
+        isLastStep={isLastStep}
+        isFirstStep={isFirstStep}
+        isSingleStep={isSingleStep}
+        collapsible={true}
+        getCollapsedIcon={getCollapsedIcon}
+      />
+    ),
+    [isFirstStep, isLastStep, isSingleStep, getCollapsedIcon]
+>>>>>>> origin/main
   );
 
   return (
     <TimelineRendererComponent
       packets={step.packets}
       chatState={chatState}
+<<<<<<< HEAD
       onComplete={noopCallback}
       animate={!stopPacketSeen}
       stopPacketSeen={stopPacketSeen}
       stopReason={stopReason}
       defaultExpanded={isStreaming || isSingleStep}
+=======
+      animate={!stopPacketSeen}
+      stopPacketSeen={stopPacketSeen}
+      stopReason={stopReason}
+      defaultExpanded={isStreaming || (isSingleStep && !isPythonTool)}
+>>>>>>> origin/main
       isLastStep={isLastStep}
     >
       {renderStep}
@@ -162,7 +212,16 @@ export const ExpandedTimelineContent = React.memo(
               chatState={chatState}
               stopPacketSeen={stopPacketSeen}
               stopReason={stopReason}
+<<<<<<< HEAD
               isLastTurnGroup={turnIdx === turnGroups.length - 1}
+=======
+              isLastTurnGroup={
+                turnIdx === turnGroups.length - 1 &&
+                !showDoneStep &&
+                !showStoppedStep
+              }
+              isFirstTurnGroup={turnIdx === 0}
+>>>>>>> origin/main
             />
           ) : (
             turnGroup.steps.map((step, stepIdx) => {

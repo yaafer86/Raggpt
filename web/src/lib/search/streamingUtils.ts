@@ -1,4 +1,5 @@
 import { PacketType } from "@/app/app/services/lib";
+<<<<<<< HEAD
 
 type NonEmptyObject = { [k: string]: any };
 
@@ -77,6 +78,8 @@ export async function* handleStream<T extends NonEmptyObject>(
     yield await Promise.resolve(completedChunks);
   }
 }
+=======
+>>>>>>> origin/main
 
 export async function* handleSSEStream<T extends PacketType>(
   streamingResponse: Response,

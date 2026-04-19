@@ -1,7 +1,7 @@
 """Database operations for Build Mode sessions."""
 
 from datetime import datetime
-from datetime import timedelta
+from datetime import timezone
 from typing import Any
 from uuid import UUID
 
@@ -14,12 +14,12 @@ from sqlalchemy.orm import Session
 from onyx.configs.constants import MessageType
 from onyx.db.enums import BuildSessionStatus
 from onyx.db.enums import SandboxStatus
+from onyx.db.enums import SharingScope
 from onyx.db.models import Artifact
 from onyx.db.models import BuildMessage
 from onyx.db.models import BuildSession
 from onyx.db.models import LLMProvider as LLMProviderModel
 from onyx.db.models import Sandbox
-from onyx.db.models import Snapshot
 from onyx.server.features.build.configs import SANDBOX_NEXTJS_PORT_END
 from onyx.server.features.build.configs import SANDBOX_NEXTJS_PORT_START
 from onyx.server.manage.llm.models import LLMProviderView
@@ -32,21 +32,31 @@ def create_build_session__no_commit(
     user_id: UUID,
     db_session: Session,
     name: str | None = None,
+    demo_data_enabled: bool = True,
 ) -> BuildSession:
     """Create a new build session for the given user.
 
     NOTE: This function uses flush() instead of commit(). The caller is
     responsible for committing the transaction when ready.
+
+    Args:
+        user_id: The user ID
+        db_session: Database session
+        name: Optional session name
+        demo_data_enabled: Whether this session uses demo data (default True)
     """
     session = BuildSession(
         user_id=user_id,
         name=name,
         status=BuildSessionStatus.ACTIVE,
+        demo_data_enabled=demo_data_enabled,
     )
     db_session.add(session)
     db_session.flush()
 
-    logger.info(f"Created build session {session.id} for user {user_id}")
+    logger.info(
+        f"Created build session {session.id} for user {user_id} (demo_data={demo_data_enabled})"
+    )
     return session
 
 
@@ -71,15 +81,19 @@ def get_user_build_sessions(
     db_session: Session,
     limit: int = 100,
 ) -> list[BuildSession]:
-    """Get all build sessions for a user that have at least 1 message.
+    """Get all build sessions for a user that have at least one message.
 
     Excludes empty (pre-provisioned) sessions from the listing.
     """
+    # Subquery to check if session has any messages
+    has_messages = exists().where(BuildMessage.session_id == BuildSession.id)
+
     return (
         db_session.query(BuildSession)
-        .join(BuildMessage)  # Inner join excludes empty sessions
-        .filter(BuildSession.user_id == user_id)
-        .group_by(BuildSession.id)
+        .filter(
+            BuildSession.user_id == user_id,
+            has_messages,  # Only sessions with messages
+        )
         .order_by(desc(BuildSession.created_at))
         .limit(limit)
         .all()
@@ -89,20 +103,30 @@ def get_user_build_sessions(
 def get_empty_session_for_user(
     user_id: UUID,
     db_session: Session,
-    max_age_minutes: int = 30,
+    demo_data_enabled: bool | None = None,
 ) -> BuildSession | None:
-    """Get the user's empty session (0 messages) if one exists and is recent."""
-    cutoff = datetime.utcnow() - timedelta(minutes=max_age_minutes)
+    """Get an empty (pre-provisioned) session for the user if one exists.
 
-    return (
-        db_session.query(BuildSession)
-        .filter(
-            BuildSession.user_id == user_id,
-            BuildSession.created_at > cutoff,
-            ~exists().where(BuildMessage.session_id == BuildSession.id),
-        )
-        .first()
+    Returns a session with no messages, or None if all sessions have messages.
+
+    Args:
+        user_id: The user ID
+        db_session: Database session
+        demo_data_enabled: Match sessions with this demo_data setting.
+                          If None, matches any session regardless of setting.
+    """
+    # Subquery to check if session has any messages
+    has_messages = exists().where(BuildMessage.session_id == BuildSession.id)
+
+    query = db_session.query(BuildSession).filter(
+        BuildSession.user_id == user_id,
+        ~has_messages,  # Sessions with no messages only
     )
+
+    if demo_data_enabled is not None:
+        query = query.filter(BuildSession.demo_data_enabled == demo_data_enabled)
+
+    return query.first()
 
 
 def update_session_activity(
@@ -116,7 +140,7 @@ def update_session_activity(
         .one_or_none()
     )
     if session:
-        session.last_activity_at = datetime.utcnow()
+        session.last_activity_at = datetime.now(tz=timezone.utc)
         db_session.commit()
 
 
@@ -135,6 +159,26 @@ def update_session_status(
         session.status = status
         db_session.commit()
         logger.info(f"Updated build session {session_id} status to {status}")
+
+
+def set_build_session_sharing_scope(
+    session_id: UUID,
+    user_id: UUID,
+    sharing_scope: SharingScope,
+    db_session: Session,
+) -> BuildSession | None:
+    """Set the sharing scope of a build session.
+
+    Only the session owner can change this setting.
+    Returns the updated session, or None if not found/unauthorized.
+    """
+    session = get_build_session(session_id, user_id, db_session)
+    if not session:
+        return None
+    session.sharing_scope = sharing_scope
+    db_session.commit()
+    logger.info(f"Set build session {session_id} sharing_scope={sharing_scope}")
+    return session
 
 
 def delete_build_session__no_commit(
@@ -174,7 +218,7 @@ def update_sandbox_status(
         sandbox.status = status
         if container_id is not None:
             sandbox.container_id = container_id
-        sandbox.last_heartbeat = datetime.utcnow()
+        sandbox.last_heartbeat = datetime.now(tz=timezone.utc)
         db_session.commit()
         logger.info(f"Updated sandbox {sandbox_id} status to {status}")
 
@@ -186,7 +230,7 @@ def update_sandbox_heartbeat(
     """Update the heartbeat timestamp for a sandbox."""
     sandbox = db_session.query(Sandbox).filter(Sandbox.id == sandbox_id).one_or_none()
     if sandbox:
-        sandbox.last_heartbeat = datetime.utcnow()
+        sandbox.last_heartbeat = datetime.now(tz=timezone.utc)
         db_session.commit()
 
 
@@ -241,30 +285,9 @@ def update_artifact(
             artifact.path = path
         if name is not None:
             artifact.name = name
-        artifact.updated_at = datetime.utcnow()
+        artifact.updated_at = datetime.now(tz=timezone.utc)
         db_session.commit()
         logger.info(f"Updated artifact {artifact_id}")
-
-
-# Snapshot operations
-def create_snapshot(
-    session_id: UUID,
-    storage_path: str,
-    size_bytes: int,
-    db_session: Session,
-) -> Snapshot:
-    """Create a new snapshot record."""
-    snapshot = Snapshot(
-        session_id=session_id,
-        storage_path=storage_path,
-        size_bytes=size_bytes,
-    )
-    db_session.add(snapshot)
-    db_session.commit()
-    db_session.refresh(snapshot)
-
-    logger.info(f"Created snapshot {snapshot.id} for session {session_id}")
-    return snapshot
 
 
 # Message operations
@@ -476,6 +499,32 @@ def allocate_nextjs_port(db_session: Session) -> int:
     raise RuntimeError(
         f"No available ports in range [{SANDBOX_NEXTJS_PORT_START}, {SANDBOX_NEXTJS_PORT_END})"
     )
+
+
+def mark_user_sessions_idle__no_commit(db_session: Session, user_id: UUID) -> int:
+    """Mark all ACTIVE sessions for a user as IDLE.
+
+    Called when a sandbox goes to sleep so the frontend knows these sessions
+    need restoration before they can be used again.
+
+    Args:
+        db_session: Database session
+        user_id: The user whose sessions should be marked idle
+
+    Returns:
+        Number of sessions updated
+    """
+    result = (
+        db_session.query(BuildSession)
+        .filter(
+            BuildSession.user_id == user_id,
+            BuildSession.status == BuildSessionStatus.ACTIVE,
+        )
+        .update({BuildSession.status: BuildSessionStatus.IDLE})
+    )
+    db_session.flush()
+    logger.info(f"Marked {result} sessions as IDLE for user {user_id}")
+    return result
 
 
 def clear_nextjs_ports_for_user(db_session: Session, user_id: UUID) -> int:

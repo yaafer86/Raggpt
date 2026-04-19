@@ -1,7 +1,15 @@
+<<<<<<< HEAD
 import React from "react";
 import { SvgFold, SvgExpand } from "@opal/icons";
 import Button from "@/refresh-components/buttons/Button";
 import IconButton from "@/refresh-components/buttons/IconButton";
+=======
+"use client";
+
+import React from "react";
+import { SvgFold, SvgExpand } from "@opal/icons";
+import { Button } from "@opal/components";
+>>>>>>> origin/main
 import Text from "@/refresh-components/texts/Text";
 import { useStreamingDuration } from "../hooks/useStreamingDuration";
 import { formatDurationSeconds } from "@/lib/time";
@@ -38,6 +46,7 @@ export const StreamingHeader = React.memo(function StreamingHeader({
 
   return (
     <>
+<<<<<<< HEAD
       <Text
         as="p"
         mainUiAction
@@ -50,6 +59,19 @@ export const StreamingHeader = React.memo(function StreamingHeader({
         (buttonTitle ? (
           <Button
             tertiary
+=======
+      <div className="px-[var(--timeline-header-text-padding-x)] py-[var(--timeline-header-text-padding-y)]">
+        <Text as="p" mainUiAction text03 className="shimmer-text">
+          {headerText}
+        </Text>
+      </div>
+
+      {collapsible &&
+        (buttonTitle ? (
+          <Button
+            prominence="tertiary"
+            size="md"
+>>>>>>> origin/main
             onClick={onToggle}
             rightIcon={isExpanded ? SvgFold : SvgExpand}
             aria-expanded={isExpanded}
@@ -58,7 +80,12 @@ export const StreamingHeader = React.memo(function StreamingHeader({
           </Button>
         ) : showElapsedTime ? (
           <Button
+<<<<<<< HEAD
             tertiary
+=======
+            prominence="tertiary"
+            size="md"
+>>>>>>> origin/main
             onClick={onToggle}
             rightIcon={SvgFold}
             aria-label="Collapse timeline"
@@ -67,8 +94,14 @@ export const StreamingHeader = React.memo(function StreamingHeader({
             {formatDurationSeconds(elapsedSeconds)}
           </Button>
         ) : (
+<<<<<<< HEAD
           <IconButton
             tertiary
+=======
+          <Button
+            prominence="tertiary"
+            size="md"
+>>>>>>> origin/main
             onClick={onToggle}
             icon={isExpanded ? SvgFold : SvgExpand}
             aria-label={isExpanded ? "Collapse timeline" : "Expand timeline"}

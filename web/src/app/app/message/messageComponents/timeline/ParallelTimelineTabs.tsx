@@ -1,11 +1,15 @@
 "use client";
 
+<<<<<<< HEAD
 import React, {
   useState,
   useMemo,
   useCallback,
   FunctionComponent,
 } from "react";
+=======
+import React, { useState, useMemo, useCallback } from "react";
+>>>>>>> origin/main
 import { cn } from "@/lib/utils";
 import { StopReason } from "@/app/app/services/streamingModels";
 import { FullChatState } from "../interfaces";
@@ -21,10 +25,18 @@ import {
 } from "./TimelineRendererComponent";
 import Tabs from "@/refresh-components/Tabs";
 import { SvgBranch, SvgFold, SvgExpand } from "@opal/icons";
+<<<<<<< HEAD
 import { StepContainer } from "./StepContainer";
 import { isResearchAgentPackets } from "@/app/app/message/messageComponents/timeline/packetHelpers";
 import { IconProps } from "@/components/icons/icons";
 import IconButton from "@/refresh-components/buttons/IconButton";
+=======
+import { Button } from "@opal/components";
+import { TimelineRow } from "@/app/app/message/messageComponents/timeline/primitives/TimelineRow";
+import { TimelineSurface } from "@/app/app/message/messageComponents/timeline/primitives/TimelineSurface";
+import { TimelineTopSpacer } from "@/app/app/message/messageComponents/timeline/primitives/TimelineTopSpacer";
+import { TimelineStepComposer } from "./TimelineStepComposer";
+>>>>>>> origin/main
 
 export interface ParallelTimelineTabsProps {
   /** Turn group containing parallel steps */
@@ -37,8 +49,13 @@ export interface ParallelTimelineTabsProps {
   stopReason?: StopReason;
   /** Whether this is the last turn group (affects connector line) */
   isLastTurnGroup: boolean;
+<<<<<<< HEAD
   /** Additional class names */
   className?: string;
+=======
+  /** Whether this is the first turn group (affects connector line) */
+  isFirstTurnGroup: boolean;
+>>>>>>> origin/main
 }
 
 export function ParallelTimelineTabs({
@@ -47,12 +64,23 @@ export function ParallelTimelineTabs({
   stopPacketSeen,
   stopReason,
   isLastTurnGroup,
+<<<<<<< HEAD
   className,
+=======
+  isFirstTurnGroup,
+>>>>>>> origin/main
 }: ParallelTimelineTabsProps) {
   const [activeTab, setActiveTab] = useState(turnGroup.steps[0]?.key ?? "");
   const [isExpanded, setIsExpanded] = useState(true);
   const [isHover, setIsHover] = useState(false);
   const handleToggle = useCallback(() => setIsExpanded((prev) => !prev), []);
+<<<<<<< HEAD
+=======
+  const handleHeaderEnter = useCallback(() => setIsHover(true), []);
+  const handleHeaderLeave = useCallback(() => setIsHover(false), []);
+  const topSpacerVariant = isFirstTurnGroup ? "first" : "none";
+  const shouldShowResults = !(!isExpanded && stopPacketSeen);
+>>>>>>> origin/main
 
   // Find the active step based on selected tab
   const activeStep = useMemo(
@@ -74,6 +102,7 @@ export function ParallelTimelineTabs({
     [turnGroup.steps, stopPacketSeen]
   );
 
+<<<<<<< HEAD
   // Check if any step is a research agent (only research agents get collapse button)
   const hasResearchAgent = useMemo(
     () => turnGroup.steps.some((step) => isResearchAgentPackets(step.packets)),
@@ -131,10 +160,43 @@ export function ParallelTimelineTabs({
             <div
               className={cn(
                 "size-5 flex items-center justify-center text-text-02",
+=======
+  const renderTabContent = useCallback(
+    (results: TimelineRendererOutput) => (
+      <TimelineStepComposer
+        results={results}
+        isLastStep={isLastTurnGroup}
+        isFirstStep={false}
+        isSingleStep={false}
+        collapsible={true}
+      />
+    ),
+    [isLastTurnGroup]
+  );
+
+  const hasActivePackets = Boolean(activeStep && activeStep.packets.length > 0);
+  const headerIsLast =
+    isLastTurnGroup && (!shouldShowResults || !hasActivePackets);
+
+  return (
+    <Tabs value={activeTab} onValueChange={setActiveTab}>
+      <div className="flex flex-col w-full">
+        <TimelineRow
+          railVariant="rail"
+          isFirst={isFirstTurnGroup}
+          isLast={headerIsLast}
+          isHover={isHover}
+          disableTopConnectorHover={true}
+          icon={
+            <div
+              className={cn(
+                "h-[var(--timeline-branch-icon-wrapper-size)] w-[var(--timeline-branch-icon-wrapper-size)] flex items-center justify-center text-text-02",
+>>>>>>> origin/main
                 isHover &&
                   "text-text-inverted-05 bg-background-neutral-inverted-00 rounded-full"
               )}
             >
+<<<<<<< HEAD
               <SvgBranch className="w-3 h-3" />
             </div>
             {/* Connector line */}
@@ -192,6 +254,63 @@ export function ParallelTimelineTabs({
             }
             chatState={chatState}
             onComplete={noopComplete}
+=======
+              <SvgBranch className="h-[var(--timeline-branch-icon-size)] w-[var(--timeline-branch-icon-size)]" />
+            </div>
+          }
+        >
+          <TimelineSurface
+            className="flex-1 flex flex-col"
+            isHover={isHover}
+            roundedBottom={headerIsLast}
+          >
+            <TimelineTopSpacer variant={topSpacerVariant} />
+
+            <div
+              className="flex items-center min-h-[var(--timeline-step-header-height)] pl-[var(--timeline-header-padding-left)] pr-[var(--timeline-header-padding-right)]"
+              onMouseEnter={handleHeaderEnter}
+              onMouseLeave={handleHeaderLeave}
+            >
+              <Tabs.List
+                variant="pill"
+                enableScrollArrows
+                className={cn(
+                  isHover && "bg-background-tint-02",
+                  "transition-colors duration-200"
+                )}
+                rightContent={
+                  <Button
+                    prominence="tertiary"
+                    size="sm"
+                    onClick={handleToggle}
+                    icon={isExpanded ? SvgFold : SvgExpand}
+                  />
+                }
+              >
+                {turnGroup.steps.map((step) => (
+                  <Tabs.Trigger
+                    key={step.key}
+                    value={step.key}
+                    variant="pill"
+                    isLoading={loadingStates.get(step.key)}
+                  >
+                    <span className="flex items-center gap-1.5">
+                      {getToolIcon(step.packets)}
+                      {getToolName(step.packets)}
+                    </span>
+                  </Tabs.Trigger>
+                ))}
+              </Tabs.List>
+            </div>
+          </TimelineSurface>
+        </TimelineRow>
+
+        {shouldShowResults && activeStep && (
+          <TimelineRendererComponent
+            key={`${activeTab}-${isExpanded}`}
+            packets={activeStep.packets}
+            chatState={chatState}
+>>>>>>> origin/main
             animate={!stopPacketSeen}
             stopPacketSeen={stopPacketSeen}
             stopReason={stopReason}
@@ -201,7 +320,11 @@ export function ParallelTimelineTabs({
           >
             {renderTabContent}
           </TimelineRendererComponent>
+<<<<<<< HEAD
         </div>
+=======
+        )}
+>>>>>>> origin/main
       </div>
     </Tabs>
   );

@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 import React, { useMemo } from "react";
+=======
+import React, { useCallback, useMemo } from "react";
+>>>>>>> origin/main
 import { SvgCircle } from "@opal/icons";
 
 import {
@@ -10,7 +14,15 @@ import {
   FullChatState,
 } from "@/app/app/message/messageComponents/interfaces";
 import MinimalMarkdown from "@/components/chat/MinimalMarkdown";
+<<<<<<< HEAD
 import { mutedTextMarkdownComponents } from "@/app/app/message/messageComponents/timeline/renderers/sharedMarkdownComponents";
+=======
+import ExpandableTextDisplay from "@/refresh-components/texts/ExpandableTextDisplay";
+import {
+  mutedTextMarkdownComponents,
+  collapsedMarkdownComponents,
+} from "@/app/app/message/messageComponents/timeline/renderers/sharedMarkdownComponents";
+>>>>>>> origin/main
 
 /**
  * Renderer for deep research plan packets.
@@ -37,16 +49,47 @@ export const DeepResearchPlanRenderer: MessageRenderer<
 
   const statusText = isComplete ? "Generated plan" : "Generating plan";
 
+<<<<<<< HEAD
+=======
+  // Markdown renderer callback for ExpandableTextDisplay
+  // Uses collapsed components (no spacing) in collapsed view, normal spacing in expanded modal
+  const renderMarkdown = useCallback(
+    (text: string, isExpanded: boolean) => (
+      <MinimalMarkdown
+        content={text}
+        components={
+          isExpanded ? mutedTextMarkdownComponents : collapsedMarkdownComponents
+        }
+      />
+    ),
+    []
+  );
+
+  const planContent = (
+    <ExpandableTextDisplay
+      title="Research Plan"
+      content={fullContent}
+      renderContent={renderMarkdown}
+      isStreaming={!isComplete}
+    />
+  );
+
+>>>>>>> origin/main
   return children([
     {
       icon: SvgCircle,
       status: statusText,
+<<<<<<< HEAD
       content: (
         <MinimalMarkdown
           content={fullContent}
           components={mutedTextMarkdownComponents}
         />
       ),
+=======
+      content: planContent,
+      noPaddingRight: true,
+>>>>>>> origin/main
     },
   ]);
 };

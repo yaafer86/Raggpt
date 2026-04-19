@@ -3,7 +3,11 @@ import { PacketType } from "@/app/app/services/streamingModels";
 import { GroupedPacket } from "./packetProcessor";
 import { TurnGroup, TransformedStep } from "../transformers";
 
+<<<<<<< HEAD
 // Delay between different packet types (ms)
+=======
+// Delay between steps (ms)
+>>>>>>> origin/main
 const PACING_DELAY_MS = 200;
 
 /**
@@ -15,10 +19,19 @@ const TOOL_START_PACKET_TYPES = new Set<PacketType>([
   PacketType.FETCH_TOOL_START,
   PacketType.PYTHON_TOOL_START,
   PacketType.CUSTOM_TOOL_START,
+<<<<<<< HEAD
+=======
+  PacketType.FILE_READER_START,
+>>>>>>> origin/main
   PacketType.REASONING_START,
   PacketType.IMAGE_GENERATION_TOOL_START,
   PacketType.DEEP_RESEARCH_PLAN_START,
   PacketType.RESEARCH_AGENT_START,
+<<<<<<< HEAD
+=======
+  PacketType.MEMORY_TOOL_START,
+  PacketType.MEMORY_TOOL_NO_ACCESS,
+>>>>>>> origin/main
 ]);
 
 /**
@@ -69,13 +82,22 @@ function createInitialPacingState(): PacingState {
 }
 
 /**
+<<<<<<< HEAD
  * Hook that adds pacing delays when packet types change during streaming.
  * Creates visual breathing room between different agent activities.
+=======
+ * Hook that adds pacing delays between steps during streaming.
+ * Creates visual breathing room between agent activities.
+>>>>>>> origin/main
  *
  * Architecture:
  * - Pacing state in ref: no re-renders for internal tracking
  * - useState only for revealTrigger: forces re-render when content should update
+<<<<<<< HEAD
  * - Timer-based delays: 200ms between different packet types
+=======
+ * - Timer-based delays: 200ms between all steps
+>>>>>>> origin/main
  *
  * @param toolTurnGroups - Turn groups from packet processor
  * @param displayGroups - Display content groups (MESSAGE_START/DELTA)
@@ -100,6 +122,13 @@ export function usePacedTurnGroups(
   // Track previous finalAnswerComing to detect tool-after-message transitions
   const prevFinalAnswerComingRef = useRef(finalAnswerComing);
 
+<<<<<<< HEAD
+=======
+  // Cache previous pacedTurnGroups to preserve referential equality
+  // for completed turn groups that haven't changed
+  const prevPacedRef = useRef<TurnGroup[]>([]);
+
+>>>>>>> origin/main
   // Trigger re-render when content should update
   // Used in useMemo dependencies since state.revealedStepKeys is stored in a ref
   const [revealTrigger, setRevealTrigger] = useState(0);
@@ -114,6 +143,10 @@ export function usePacedTurnGroups(
     }
     stateRef.current = createInitialPacingState();
     stateRef.current.nodeId = nodeIdStr;
+<<<<<<< HEAD
+=======
+    prevPacedRef.current = [];
+>>>>>>> origin/main
   }
 
   const state = stateRef.current;
@@ -126,16 +159,25 @@ export function usePacedTurnGroups(
     toolTurnGroups.length > 0;
 
   // Handle revealing the next pending step
+<<<<<<< HEAD
   // Uses a while loop to reveal all consecutive steps of the same type in a single pass
   const revealNextPendingStep = useCallback(() => {
     const state = stateRef.current;
 
     // Reveal all consecutive steps of the same type in a single pass
     while (state.pendingSteps.length > 0) {
+=======
+  // Reveals ONE step per timer fire, always with delay between steps
+  const revealNextPendingStep = useCallback(() => {
+    const state = stateRef.current;
+
+    if (state.pendingSteps.length > 0) {
+>>>>>>> origin/main
       const stepToReveal = state.pendingSteps.shift()!;
       state.revealedStepKeys.add(stepToReveal.key);
       state.lastRevealedPacketType = getStepPacketType(stepToReveal);
 
+<<<<<<< HEAD
       // Check if next step has different type - if so, schedule delay and exit
       if (state.pendingSteps.length > 0) {
         const nextType = getStepPacketType(state.pendingSteps[0]!);
@@ -148,6 +190,13 @@ export function usePacedTurnGroups(
           return;
         }
         // Same type - continue loop to reveal next immediately
+=======
+      // Schedule next step if more pending (always delay, regardless of type)
+      if (state.pendingSteps.length > 0) {
+        state.pacingTimer = setTimeout(revealNextPendingStep, PACING_DELAY_MS);
+        setRevealTrigger((t) => t + 1);
+        return;
+>>>>>>> origin/main
       }
     }
 
@@ -251,6 +300,7 @@ export function usePacedTurnGroups(
         continue;
       }
 
+<<<<<<< HEAD
       // Same type as last revealed (or pending) - handle based on current state
       const effectiveLastType =
         state.pendingSteps.length > 0
@@ -281,6 +331,14 @@ export function usePacedTurnGroups(
             PACING_DELAY_MS
           );
         }
+=======
+      // All subsequent steps - queue for paced reveal
+      state.pendingSteps.push(step);
+
+      // Start timer if not already running
+      if (!state.pacingTimer && state.pendingSteps.length === 1) {
+        state.pacingTimer = setTimeout(revealNextPendingStep, PACING_DELAY_MS);
+>>>>>>> origin/main
       }
     }
 
@@ -325,15 +383,69 @@ export function usePacedTurnGroups(
         });
       }
     }
+<<<<<<< HEAD
+=======
+
+    // Stabilize: reuse previous TurnGroup objects when their content hasn't changed.
+    // This preserves referential equality for completed groups, preventing
+    // unnecessary re-renders in downstream components (e.g. SearchChipList).
+    const prev = prevPacedRef.current;
+    if (prev.length === result.length) {
+      let allMatch = true;
+      for (let i = 0; i < result.length; i++) {
+        const oldGroup = prev[i]!;
+        const newGroup = result[i]!;
+        if (
+          oldGroup.turnIndex === newGroup.turnIndex &&
+          oldGroup.steps.length === newGroup.steps.length &&
+          oldGroup.steps.every(
+            (s, j) =>
+              s.key === newGroup.steps[j]!.key &&
+              s.packets.length === newGroup.steps[j]!.packets.length
+          )
+        ) {
+          // Reuse old object reference for this group
+          result[i] = oldGroup;
+        } else {
+          allMatch = false;
+        }
+      }
+      if (allMatch) {
+        // Every group matched — return the exact same array reference
+        return prev;
+      }
+    }
+
+    prevPacedRef.current = result;
+>>>>>>> origin/main
     return result;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [toolTurnGroups, revealTrigger, shouldBypassPacing]);
 
+<<<<<<< HEAD
   // Only return display groups when tool pacing is complete (or bypassing)
   const pacedDisplayGroups = useMemo(
     () => (shouldBypassPacing || state.toolPacingComplete ? displayGroups : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [state.toolPacingComplete, displayGroups, revealTrigger, shouldBypassPacing]
+=======
+  // Only return display groups when tool pacing is complete (or bypassing).
+  // Also bypass when stop packet is already seen (e.g. history reload of stopped messages)
+  // to avoid the display staying blank while waiting for pacing to complete.
+  const pacedDisplayGroups = useMemo(
+    () =>
+      shouldBypassPacing || state.toolPacingComplete || stopPacketSeen
+        ? displayGroups
+        : [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      state.toolPacingComplete,
+      displayGroups,
+      revealTrigger,
+      shouldBypassPacing,
+      stopPacketSeen,
+    ]
+>>>>>>> origin/main
   );
 
   // Paced signals for header state consistency

@@ -5,7 +5,11 @@ import {
   MessageRenderer,
   RenderType,
 } from "@/app/app/message/messageComponents/interfaces";
+<<<<<<< HEAD
 import { BlinkingDot } from "@/app/app/message/BlinkingDot";
+=======
+import { BlinkingBar } from "@/app/app/message/BlinkingBar";
+>>>>>>> origin/main
 import { ValidSources } from "@/lib/types";
 import { SearchChipList, SourceInfo } from "./SearchChipList";
 import {
@@ -53,9 +57,16 @@ export const WebSearchToolRenderer: MessageRenderer<SearchToolPacket, {}> = ({
     return children([
       {
         icon: SvgGlobe,
+<<<<<<< HEAD
         status: null,
         content: <div />,
         supportsCollapsible: false,
+=======
+        status: "Searching the web",
+        content: <div />,
+        supportsCollapsible: false,
+        timelineLayout: "timeline",
+>>>>>>> origin/main
       },
     ]);
   }
@@ -67,9 +78,16 @@ export const WebSearchToolRenderer: MessageRenderer<SearchToolPacket, {}> = ({
         icon: null,
         status: null,
         supportsCollapsible: false,
+<<<<<<< HEAD
         content: (
           <div className="flex flex-col">
             <Text as="p" text02 className="text-sm mb-1">
+=======
+        timelineLayout: "content",
+        content: (
+          <div className="flex flex-col">
+            <Text as="p" text04 mainUiMuted className="mb-1">
+>>>>>>> origin/main
               {queriesHeader}
             </Text>
             <SearchChipList
@@ -78,7 +96,11 @@ export const WebSearchToolRenderer: MessageRenderer<SearchToolPacket, {}> = ({
               expansionCount={QUERIES_PER_EXPANSION}
               getKey={(_, index) => index}
               toSourceInfo={queryToSourceInfo}
+<<<<<<< HEAD
               emptyState={!stopPacketSeen ? <BlinkingDot /> : undefined}
+=======
+              emptyState={!stopPacketSeen ? <BlinkingBar /> : undefined}
+>>>>>>> origin/main
               showDetailsCard={false}
               isQuery={true}
             />
@@ -95,6 +117,10 @@ export const WebSearchToolRenderer: MessageRenderer<SearchToolPacket, {}> = ({
         icon: null,
         status: queriesHeader,
         supportsCollapsible: false,
+<<<<<<< HEAD
+=======
+        timelineLayout: "content",
+>>>>>>> origin/main
         content: (
           <SearchChipList
             items={queries}
@@ -102,7 +128,11 @@ export const WebSearchToolRenderer: MessageRenderer<SearchToolPacket, {}> = ({
             expansionCount={QUERIES_PER_EXPANSION}
             getKey={(_, index) => index}
             toSourceInfo={queryToSourceInfo}
+<<<<<<< HEAD
             emptyState={!stopPacketSeen ? <BlinkingDot /> : undefined}
+=======
+            emptyState={!stopPacketSeen ? <BlinkingBar /> : undefined}
+>>>>>>> origin/main
             showDetailsCard={false}
             isQuery={true}
           />
@@ -123,12 +153,20 @@ export const WebSearchToolRenderer: MessageRenderer<SearchToolPacket, {}> = ({
           expansionCount={QUERIES_PER_EXPANSION}
           getKey={(_, index) => index}
           toSourceInfo={queryToSourceInfo}
+<<<<<<< HEAD
           emptyState={!stopPacketSeen ? <BlinkingDot /> : undefined}
+=======
+          emptyState={!stopPacketSeen ? <BlinkingBar /> : undefined}
+>>>>>>> origin/main
           showDetailsCard={false}
           isQuery={true}
         />
       ),
       supportsCollapsible: false,
+<<<<<<< HEAD
+=======
+      timelineLayout: "timeline",
+>>>>>>> origin/main
     },
   ]);
 };

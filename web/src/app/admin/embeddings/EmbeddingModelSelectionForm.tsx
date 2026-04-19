@@ -10,6 +10,7 @@ import {
   AVAILABLE_CLOUD_PROVIDERS,
   LITELLM_CLOUD_PROVIDER,
   AZURE_CLOUD_PROVIDER,
+  OLLAMA_CLOUD_PROVIDER,
   HostedEmbeddingModel,
   EmbeddingProvider,
 } from "@/components/embedding/interfaces";
@@ -25,9 +26,9 @@ import { ModelOption } from "@/components/embedding/ModelSelector";
 import {
   EMBEDDING_MODELS_ADMIN_URL,
   EMBEDDING_PROVIDERS_ADMIN_URL,
-} from "@/app/admin/configuration/llm/constants";
+} from "@/lib/llmConfig/constants";
 import { AdvancedSearchConfiguration } from "@/app/admin/embeddings/interfaces";
-import Button from "@/refresh-components/buttons/Button";
+import { Button } from "@opal/components";
 
 export interface EmbeddingDetails {
   api_key?: string;
@@ -140,6 +141,9 @@ export default function EmbeddingModelSelection({
           isAzure={
             showTentativeProvider.provider_type == EmbeddingProvider.AZURE
           }
+          isOllama={
+            showTentativeProvider.provider_type == EmbeddingProvider.OLLAMA
+          }
           selectedProvider={showTentativeProvider}
           onConfirm={() => {
             setShowTentativeProvider(showUnconfiguredProvider);
@@ -162,6 +166,9 @@ export default function EmbeddingModelSelection({
           }
           isAzure={
             changeCredentialsProvider.provider_type == EmbeddingProvider.AZURE
+          }
+          isOllama={
+            changeCredentialsProvider.provider_type == EmbeddingProvider.OLLAMA
           }
           useFileUpload={
             changeCredentialsProvider.provider_type == EmbeddingProvider.GOOGLE
@@ -279,12 +286,13 @@ export default function EmbeddingModelSelection({
           {currentEmbeddingModel?.provider_type && (
             <div className="mt-2">
               <Button
-                secondary
+                prominence="secondary"
                 onClick={() => {
                   const allProviders = [
                     ...AVAILABLE_CLOUD_PROVIDERS,
                     LITELLM_CLOUD_PROVIDER,
                     AZURE_CLOUD_PROVIDER,
+                    OLLAMA_CLOUD_PROVIDER,
                   ];
                   const provider = allProviders.find(
                     (p) =>

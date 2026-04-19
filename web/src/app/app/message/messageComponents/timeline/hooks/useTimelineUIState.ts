@@ -39,10 +39,20 @@ export interface TimelineUIStateInput {
   lastStep: TransformedStep | undefined;
   /** Whether the last step supports collapsed streaming rendering */
   lastStepSupportsCollapsedStreaming: boolean;
+<<<<<<< HEAD
+=======
+  /** Whether the last step has renderable collapsed streaming content */
+  lastStepHasCollapsedContent: boolean;
+>>>>>>> origin/main
   /** Whether the last step is a research agent */
   lastStepIsResearchAgent: boolean;
   /** Whether the parallel active step supports collapsed streaming rendering */
   parallelActiveStepSupportsCollapsedStreaming: boolean;
+<<<<<<< HEAD
+=======
+  /** Whether the parallel active step has renderable collapsed streaming content */
+  parallelActiveStepHasCollapsedContent: boolean;
+>>>>>>> origin/main
   /** Whether image generation is in progress */
   isGeneratingImage: boolean;
   /** Whether final answer is coming (MESSAGE_START received) */
@@ -99,8 +109,15 @@ export function useTimelineUIState(
       lastTurnGroup,
       lastStep,
       lastStepSupportsCollapsedStreaming,
+<<<<<<< HEAD
       lastStepIsResearchAgent,
       parallelActiveStepSupportsCollapsedStreaming,
+=======
+      lastStepHasCollapsedContent,
+      lastStepIsResearchAgent,
+      parallelActiveStepSupportsCollapsedStreaming,
+      parallelActiveStepHasCollapsedContent,
+>>>>>>> origin/main
       isGeneratingImage,
       finalAnswerComing,
     } = input;
@@ -149,13 +166,23 @@ export function useTimelineUIState(
       !isExpanded &&
       !!lastStep &&
       !lastTurnGroup?.isParallel &&
+<<<<<<< HEAD
       lastStepSupportsCollapsedStreaming;
+=======
+      lastStepSupportsCollapsedStreaming &&
+      lastStepHasCollapsedContent;
+>>>>>>> origin/main
 
     // Collapsed parallel streaming content
     const showCollapsedParallel =
       showParallelTabs &&
       !isExpanded &&
+<<<<<<< HEAD
       parallelActiveStepSupportsCollapsedStreaming;
+=======
+      parallelActiveStepSupportsCollapsedStreaming &&
+      parallelActiveStepHasCollapsedContent;
+>>>>>>> origin/main
 
     // Done step: shown when expanded and completed (either normally or with display content)
     // Also shown when finalAnswerComing is true (MESSAGE_START received)
