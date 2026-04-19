@@ -65,6 +65,44 @@ function extractFirstParagraph(content: string): {
   return { title: cleanTitle, remainingContent };
 }
 
+function extractFirstParagraph(content: string): {
+  title: string | null;
+  remainingContent: string;
+} {
+  if (!content || content.trim().length === 0) {
+    return { title: null, remainingContent: content };
+  }
+
+  const trimmed = content.trim();
+
+  // Split by double newline (paragraph break) or single newline
+  const lines = trimmed.split(/\n\n|\n/);
+  const firstLine = lines[0]?.trim();
+
+  if (!firstLine) {
+    return { title: null, remainingContent: content };
+  }
+
+  // Only treat as title if it's an actual markdown heading (starts with #)
+  const isMarkdownHeading = /^#+\s/.test(firstLine);
+  if (!isMarkdownHeading) {
+    return { title: null, remainingContent: content };
+  }
+
+  // Remove markdown heading markers (# ## ### etc.)
+  const cleanTitle = firstLine.replace(/^#+\s*/, "").trim();
+
+  // Only use as title if it's reasonably short (under ~60 chars for UI fit)
+  if (cleanTitle.length > 60) {
+    return { title: null, remainingContent: content };
+  }
+
+  // Remove the first line from content
+  const remainingContent = trimmed.slice(firstLine.length).replace(/^\n+/, "");
+
+  return { title: cleanTitle, remainingContent };
+}
+
 function constructCurrentReasoningState(packets: ReasoningPacket[]) {
   const hasStart = packets.some(
     (p) => p.obj.type === PacketType.REASONING_START
@@ -169,6 +207,7 @@ export const ReasoningRenderer: MessageRenderer<
   );
 
   if (!hasStart && !hasEnd && content.length === 0) {
+<<<<<<< HEAD
     return children([{ icon: SvgCircle, status: null, content: <></> }]);
   }
 
@@ -181,6 +220,28 @@ export const ReasoningRenderer: MessageRenderer<
       renderContent={renderMarkdown}
       isStreaming={!hasEnd}
     />
+=======
+    return children([
+      {
+        icon: SvgCircle,
+        status: THINKING_STATUS,
+        content: <></>,
+        noPaddingRight: true,
+      },
+    ]);
+  }
+
+  const reasoningContent = (
+    <div className="pl-[var(--timeline-common-text-padding)]">
+      <ExpandableTextDisplay
+        title="Full text"
+        content={content}
+        displayContent={displayContent}
+        renderContent={renderMarkdown}
+        isStreaming={!hasEnd}
+      />
+    </div>
+>>>>>>> origin/main
   );
 
   return children([
@@ -189,6 +250,10 @@ export const ReasoningRenderer: MessageRenderer<
       status: displayStatus,
       content: reasoningContent,
       expandedText: reasoningContent,
+<<<<<<< HEAD
+=======
+      noPaddingRight: true,
+>>>>>>> origin/main
     },
   ]);
 };

@@ -10,6 +10,11 @@ import {
   Stop,
   ImageGenerationToolDelta,
   MessageStart,
+<<<<<<< HEAD
+=======
+  ToolCallArgumentDelta,
+  CODE_INTERPRETER_TOOL_TYPES,
+>>>>>>> origin/main
 } from "@/app/app/services/streamingModels";
 import { CitationMap } from "@/app/app/interfaces";
 import { OnyxDocument } from "@/lib/search/interfaces";
@@ -29,7 +34,7 @@ export { parseToolKey };
 
 export interface ProcessorState {
   nodeId: number;
-  lastProcessedIndex: number;
+  nextPacketIndex: number;
 
   // Citations
   citations: StreamingCitation[];
@@ -79,7 +84,7 @@ export interface GroupedPacket {
 export function createInitialState(nodeId: number): ProcessorState {
   return {
     nodeId,
-    lastProcessedIndex: 0,
+    nextPacketIndex: 0,
     citations: [],
     seenCitationDocIds: new Set(),
     citationMap: {},
@@ -138,17 +143,34 @@ const CONTENT_PACKET_TYPES_SET = new Set<PacketType>([
   PacketType.SEARCH_TOOL_START,
   PacketType.IMAGE_GENERATION_TOOL_START,
   PacketType.PYTHON_TOOL_START,
+  PacketType.TOOL_CALL_ARGUMENT_DELTA,
   PacketType.CUSTOM_TOOL_START,
+  PacketType.FILE_READER_START,
   PacketType.FETCH_TOOL_START,
+  PacketType.MEMORY_TOOL_START,
+  PacketType.MEMORY_TOOL_NO_ACCESS,
   PacketType.REASONING_START,
   PacketType.DEEP_RESEARCH_PLAN_START,
   PacketType.RESEARCH_AGENT_START,
 ]);
 
 function hasContentPackets(packets: Packet[]): boolean {
+<<<<<<< HEAD
   return packets.some((packet) =>
     CONTENT_PACKET_TYPES_SET.has(packet.obj.type as PacketType)
   );
+=======
+  return packets.some((packet) => {
+    const type = packet.obj.type as PacketType;
+    if (type === PacketType.TOOL_CALL_ARGUMENT_DELTA) {
+      return (
+        (packet.obj as ToolCallArgumentDelta).tool_type ===
+        CODE_INTERPRETER_TOOL_TYPES.PYTHON
+      );
+    }
+    return CONTENT_PACKET_TYPES_SET.has(type);
+  });
+>>>>>>> origin/main
 }
 
 /**
@@ -159,8 +181,6 @@ const FINAL_ANSWER_PACKET_TYPES_SET = new Set<PacketType>([
   PacketType.MESSAGE_DELTA,
   PacketType.IMAGE_GENERATION_TOOL_START,
   PacketType.IMAGE_GENERATION_TOOL_DELTA,
-  PacketType.PYTHON_TOOL_START,
-  PacketType.PYTHON_TOOL_DELTA,
 ]);
 
 // ============================================================================
@@ -246,12 +266,20 @@ function handleStreamingStatusPacket(
     state.finalAnswerComing = true;
   }
 
+<<<<<<< HEAD
   // Capture tool processing duration from MESSAGE_START packet
   if (packet.obj.type === PacketType.MESSAGE_START) {
     const messageStart = packet.obj as MessageStart;
     if (messageStart.tool_processing_duration_seconds !== undefined) {
       state.toolProcessingDuration =
         messageStart.tool_processing_duration_seconds;
+=======
+  // Capture pre-answer processing time from MESSAGE_START packet
+  if (packet.obj.type === PacketType.MESSAGE_START) {
+    const messageStart = packet.obj as MessageStart;
+    if (messageStart.pre_answer_processing_seconds !== undefined) {
+      state.toolProcessingDuration = messageStart.pre_answer_processing_seconds;
+>>>>>>> origin/main
     }
   }
 }
@@ -362,6 +390,17 @@ function processPacket(state: ProcessorState, packet: Packet): void {
     state.generatedImageCount += delta.images?.length ?? 0;
   }
 
+  // Track image generation for header display (regardless of group position)
+  if (packet.obj.type === PacketType.IMAGE_GENERATION_TOOL_START) {
+    state.isGeneratingImage = true;
+  }
+
+  // Count generated images from DELTA packets
+  if (packet.obj.type === PacketType.IMAGE_GENERATION_TOOL_DELTA) {
+    const delta = packet.obj as ImageGenerationToolDelta;
+    state.generatedImageCount += delta.images?.length ?? 0;
+  }
+
   // Handle specific packet types
   handleCitationPacket(state, packet);
   handleDocumentPacket(state, packet);
@@ -375,22 +414,26 @@ export function processPackets(
   rawPackets: Packet[]
 ): ProcessorState {
   // Handle reset (packets array shrunk - upstream replaced with shorter list)
-  if (state.lastProcessedIndex > rawPackets.length) {
+  if (state.nextPacketIndex > rawPackets.length) {
     state = createInitialState(state.nodeId);
   }
 
   // Track if we processed any new packets
+<<<<<<< HEAD
   const prevProcessedIndex = state.lastProcessedIndex;
+=======
+  const prevProcessedIndex = state.nextPacketIndex;
+>>>>>>> origin/main
 
   // Process only new packets
-  for (let i = state.lastProcessedIndex; i < rawPackets.length; i++) {
+  for (let i = state.nextPacketIndex; i < rawPackets.length; i++) {
     const packet = rawPackets[i];
     if (packet) {
       processPacket(state, packet);
     }
   }
 
-  state.lastProcessedIndex = rawPackets.length;
+  state.nextPacketIndex = rawPackets.length;
 
   // Only rebuild result arrays if we processed new packets
   // This prevents creating new references when nothing changed

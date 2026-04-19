@@ -1,7 +1,12 @@
 import React, { useMemo } from "react";
 import { SvgFold, SvgExpand } from "@opal/icons";
+<<<<<<< HEAD
 import IconButton from "@/refresh-components/buttons/IconButton";
 import Tabs from "@/refresh-components/Tabs";
+=======
+import Tabs from "@/refresh-components/Tabs";
+import { Button } from "@opal/components";
+>>>>>>> origin/main
 import { TurnGroup } from "../transformers";
 import {
   getToolIcon,
@@ -47,8 +52,14 @@ export const ParallelStreamingHeader = React.memo(
           enableScrollArrows
           rightContent={
             collapsible ? (
+<<<<<<< HEAD
               <IconButton
                 tertiary
+=======
+              <Button
+                prominence="tertiary"
+                size="sm"
+>>>>>>> origin/main
                 onClick={onToggle}
                 icon={isExpanded ? SvgFold : SvgExpand}
                 aria-label={
@@ -58,6 +69,10 @@ export const ParallelStreamingHeader = React.memo(
               />
             ) : undefined
           }
+<<<<<<< HEAD
+=======
+          className="bg-transparent"
+>>>>>>> origin/main
         >
           {steps.map((step) => (
             <Tabs.Trigger

@@ -48,6 +48,28 @@ CROSS_ENCODER_RANGE_MIN = 0
 
 
 #####
+# Ollama Embedding Configs (optional; used if OLLAMA_EMBEDDING_MODEL is set)
+#####
+# If the embedding model is swapped to one with a different dimension than
+# OLLAMA_EMBEDDING_MODEL_DIM, the vector index must be re-built.
+OLLAMA_EMBEDDING_API_URL = (
+    os.environ.get("OLLAMA_EMBEDDING_API_URL") or "http://localhost:11434"
+)
+OLLAMA_EMBEDDING_MODEL = os.environ.get("OLLAMA_EMBEDDING_MODEL")
+OLLAMA_EMBEDDING_MODEL_DIM = int(os.environ.get("OLLAMA_EMBEDDING_MODEL_DIM") or 768)
+OLLAMA_EMBEDDING_NORMALIZE = (
+    os.environ.get("OLLAMA_EMBEDDING_NORMALIZE") or "true"
+).lower() == "true"
+OLLAMA_EMBEDDING_API_KEY = os.environ.get("OLLAMA_EMBEDDING_API_KEY")
+OLLAMA_EMBEDDING_QUERY_PREFIX = os.environ.get(
+    "OLLAMA_EMBEDDING_QUERY_PREFIX", "search_query: "
+)
+OLLAMA_EMBEDDING_PASSAGE_PREFIX = os.environ.get(
+    "OLLAMA_EMBEDDING_PASSAGE_PREFIX", "search_document: "
+)
+
+
+#####
 # Generative AI Model Configs
 #####
 
@@ -77,10 +99,6 @@ GEN_AI_MODEL_FALLBACK_MAX_TOKENS = int(
 # error if the total # of tokens exceeds the max input tokens.
 GEN_AI_SINGLE_USER_MESSAGE_EXPECTED_MAX_TOKENS = 512
 GEN_AI_TEMPERATURE = float(os.environ.get("GEN_AI_TEMPERATURE") or 0)
-
-# Reasoning models use effort to control the amount of reasoning
-# before tool calling or answer generation.
-DEFAULT_REASONING_EFFORT = os.environ.get("DEFAULT_REASONING_EFFORT") or "low"
 
 # should be used if you are using a custom LLM inference provider that doesn't support
 # streaming format AND you are still using the langchain/litellm LLM class

@@ -1,6 +1,6 @@
 "use client";
 
-import React, {
+import {
   createContext,
   useCallback,
   useContext,
@@ -12,12 +12,14 @@ import React, {
   Dispatch,
   SetStateAction,
 } from "react";
+import useSWR from "swr";
+import { errorHandlingFetcher, skipRetryOnAuthError } from "@/lib/fetcher";
 import type {
   CategorizedFiles,
   Project,
   ProjectFile,
   UserFileDeleteResult,
-} from "./projectsService";
+} from "@/app/app/projects/projectsService";
 import {
   fetchProjects as svcFetchProjects,
   createProject as svcCreateProject,
@@ -36,15 +38,16 @@ import {
   unlinkFileFromProject as svcUnlinkFileFromProject,
   linkFileToProject as svcLinkFileToProject,
   UserFileStatus,
-} from "./projectsService";
+} from "@/app/app/projects/projectsService";
 import { useSearchParams } from "next/navigation";
 import { SEARCH_PARAM_NAMES } from "@/app/app/services/searchParams";
 import { useAppRouter } from "@/hooks/appNavigation";
-import { ChatFileType } from "../interfaces";
-import { PopupSpec } from "@/components/admin/connectors/Popup";
+import { ChatFileType } from "@/app/app/interfaces";
+import { toast } from "@/hooks/useToast";
 import { useProjects } from "@/lib/hooks/useProjects";
+import { SettingsContext } from "@/providers/SettingsProvider";
 
-export type { Project, ProjectFile } from "./projectsService";
+export type { Project, ProjectFile } from "@/app/app/projects/projectsService";
 
 // Helper to generate unique temp IDs
 const generateTempId = () => {
@@ -93,7 +96,6 @@ interface ProjectsContextType {
   beginUpload: (
     files: File[],
     projectId?: number | null,
-    setPopup?: (popup: PopupSpec) => void,
     onSuccess?: (uploaded: CategorizedFiles) => void,
     onFailure?: (failedTempIds: string[]) => void
   ) => Promise<ProjectFile[]>;
@@ -129,9 +131,7 @@ interface ProjectsProviderProps {
   children: ReactNode;
 }
 
-export const ProjectsProvider: React.FC<ProjectsProviderProps> = ({
-  children,
-}) => {
+export function ProjectsProvider({ children }: ProjectsProviderProps) {
   // Use SWR hook for projects list - no more SSR initial data
   const { projects, refreshProjects } = useProjects();
   const [recentFiles, setRecentFiles] = useState<ProjectFile[]>([]);
@@ -160,6 +160,22 @@ export const ProjectsProvider: React.FC<ProjectsProviderProps> = ({
     new Map()
   );
   const route = useAppRouter();
+  const settingsContext = useContext(SettingsContext);
+
+  // SWR-backed fetch for recent files. Deduplicates across all mounts and
+  // handles React StrictMode double-invocation without firing duplicate requests.
+  const { data: recentFilesData, mutate: mutateRecentFiles } = useSWR<
+    ProjectFile[]
+  >("/api/user/files/recent", errorHandlingFetcher, {
+    revalidateOnFocus: false,
+    dedupingInterval: 60_000,
+    onErrorRetry: skipRetryOnAuthError,
+    onError: (err) =>
+      console.error("[ProjectsContext] recent files fetch failed:", err),
+  });
+  // Track whether allRecentFiles has been seeded from the initial server fetch.
+  // Subsequent updates come through the merge effect below, not a full reset.
+  const hasInitializedAllRecentFilesRef = useRef(false);
 
   // Use SWR's mutate to refresh projects - returns the new data
   const fetchProjects = useCallback(async (): Promise<Project[]> => {
@@ -287,9 +303,8 @@ export const ProjectsProvider: React.FC<ProjectsProviderProps> = ({
   }, []);
 
   const refreshRecentFiles = useCallback(async () => {
-    const files = await getRecentFiles();
-    setRecentFiles(files);
-  }, [getRecentFiles]);
+    await mutateRecentFiles();
+  }, [mutateRecentFiles]);
 
   const getTempIdMap = (files: File[], optimisticFiles: ProjectFile[]) => {
     const tempIdMap = new Map<string, string>();
@@ -336,20 +351,42 @@ export const ProjectsProvider: React.FC<ProjectsProviderProps> = ({
     async (
       files: File[],
       projectId?: number | null,
-      setPopup?: (popup: PopupSpec) => void,
       onSuccess?: (uploaded: CategorizedFiles) => void,
       onFailure?: (failedTempIds: string[]) => void
     ): Promise<ProjectFile[]> => {
-      const optimisticFiles = files.map((f) =>
+      const rawMax = settingsContext?.settings?.user_file_max_upload_size_mb;
+
+      const oversizedFiles =
+        rawMax && rawMax > 0
+          ? files.filter((file) => file.size > rawMax * 1024 * 1024)
+          : [];
+      const validFiles =
+        rawMax && rawMax > 0
+          ? files.filter((file) => file.size <= rawMax * 1024 * 1024)
+          : files;
+
+      if (oversizedFiles.length > 0) {
+        const skippedNames = oversizedFiles.map((file) => file.name).join(", ");
+        toast.warning(
+          `Skipped ${oversizedFiles.length} oversized file(s) (>${rawMax} MB): ${skippedNames}`
+        );
+      }
+
+      if (validFiles.length === 0) {
+        onFailure?.([]);
+        return [];
+      }
+
+      const optimisticFiles = validFiles.map((f) =>
         createOptimisticFile(f, projectId)
       );
-      const tempIdMap = getTempIdMap(files, optimisticFiles);
+      const tempIdMap = getTempIdMap(validFiles, optimisticFiles);
       setAllRecentFiles((prev) => [...optimisticFiles, ...prev]);
       if (projectId) {
         setAllCurrentProjectFiles((prev) => [...optimisticFiles, ...prev]);
         projectToUploadFilesMapRef.current.set(projectId, optimisticFiles);
       }
-      svcUploadFiles(files, projectId, tempIdMap)
+      svcUploadFiles(validFiles, projectId, tempIdMap)
         .then((uploaded) => {
           const uploadedFiles = uploaded.user_files || [];
           const tempIdToUploadedFileMap = new Map(
@@ -394,12 +431,9 @@ export const ProjectsProvider: React.FC<ProjectsProviderProps> = ({
             );
             const detailsParts = Array.from(uniqueReasons);
 
-            setPopup?.({
-              type: "warning",
-              message: `Some files were not uploaded. ${detailsParts.join(
-                " | "
-              )}`,
-            });
+            toast.warning(
+              `Some files were not uploaded. ${detailsParts.join(" | ")}`
+            );
 
             const failedNameSet = new Set<string>(
               rejected_files.map((file) => file.file_name)
@@ -435,10 +469,7 @@ export const ProjectsProvider: React.FC<ProjectsProviderProps> = ({
 
           removeOptimisticFilesByTempIds(optimisticTempIds, projectId);
 
-          setPopup?.({
-            type: "error",
-            message: "Failed to upload files",
-          });
+          toast.error("Failed to upload files");
 
           onFailure?.(Array.from(optimisticTempIds));
         })
@@ -455,6 +486,7 @@ export const ProjectsProvider: React.FC<ProjectsProviderProps> = ({
       refreshCurrentProjectDetails,
       refreshRecentFiles,
       removeOptimisticFilesByTempIds,
+      settingsContext,
     ]
   );
 
@@ -505,13 +537,17 @@ export const ProjectsProvider: React.FC<ProjectsProviderProps> = ({
     []
   );
 
+  // Sync SWR-fetched recent files into local state. On first arrival, seed
+  // allRecentFiles as well; subsequent updates only touch recentFiles so the
+  // merge effect below can non-destructively apply them to allRecentFiles.
   useEffect(() => {
-    // Initial load - only fetch recent files since projects come from props
-    getRecentFiles().then((recent) => {
-      setRecentFiles(recent);
-      setAllRecentFiles(recent);
-    });
-  }, [getRecentFiles]);
+    if (!recentFilesData) return;
+    setRecentFiles(recentFilesData);
+    if (!hasInitializedAllRecentFilesRef.current) {
+      setAllRecentFiles(recentFilesData);
+      hasInitializedAllRecentFilesRef.current = true;
+    }
+  }, [recentFilesData]);
 
   useEffect(() => {
     setAllRecentFiles((prev) =>
@@ -628,12 +664,12 @@ export const ProjectsProvider: React.FC<ProjectsProviderProps> = ({
           return changed ? Array.from(map.values()) : prev;
         });
 
-        // Remove completed/failed from tracking
+        // Remove completed/skipped/failed from tracking
         const remaining = new Set(trackedUploadIds);
         const newlyFailed: ProjectFile[] = [];
         for (const f of statuses) {
           const s = String(f.status).toLowerCase();
-          if (s === "completed") {
+          if (s === "completed" || s === "skipped") {
             remaining.delete(f.id);
           } else if (s === "failed") {
             remaining.delete(f.id);
@@ -788,9 +824,9 @@ export const ProjectsProvider: React.FC<ProjectsProviderProps> = ({
       {children}
     </ProjectsContext.Provider>
   );
-};
+}
 
-export const useProjectsContext = (): ProjectsContextType => {
+export function useProjectsContext(): ProjectsContextType {
   const ctx = useContext(ProjectsContext);
   if (!ctx) {
     throw new Error(
@@ -798,4 +834,4 @@ export const useProjectsContext = (): ProjectsContextType => {
     );
   }
   return ctx;
-};
+}

@@ -9,13 +9,17 @@ import React, {
 } from "react";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { cn, mergeRefs } from "@/lib/utils";
-import SimpleTooltip from "@/refresh-components/SimpleTooltip";
+import { Tooltip } from "@opal/components";
 import { WithoutStyles } from "@/types";
 import { Section, SectionProps } from "@/layouts/general-layouts";
 import { IconProps } from "@opal/types";
 import { SvgChevronLeft, SvgChevronRight } from "@opal/icons";
 import Text from "./texts/Text";
+<<<<<<< HEAD
 import IconButton from "./buttons/IconButton";
+=======
+import { Button } from "@opal/components";
+>>>>>>> origin/main
 
 /* =============================================================================
    CONTEXT
@@ -39,9 +43,9 @@ const useTabsContext = () => {
  *
  * Contained (default):
  * ┌─────────────────────────────────────────────────┐
- * │ ┌──────────┐ ╔══════════╗ ┌──────────┐         │
- * │ │   Tab 1  │ ║  Tab 2   ║ │   Tab 3  │         │  ← gray background
- * │ └──────────┘ ╚══════════╝ └──────────┘         │
+ * │ ┌──────────┐ ╔══════════╗ ┌──────────┐          │
+ * │ │   Tab 1  │ ║  Tab 2   ║ │   Tab 3  │          │  ← gray background
+ * │ └──────────┘ ╚══════════╝ └──────────┘          │
  * └─────────────────────────────────────────────────┘
  *                 ↑ active tab (white bg, shadow)
  *
@@ -49,7 +53,7 @@ const useTabsContext = () => {
  *    Tab 1      Tab 2      Tab 3          [Action]
  *              ╔═════╗
  *              ║     ║                        ↑ optional rightContent
- * ────────────╨═════╨─────────────────────────────
+ * ─────────────╨═════╨─────────────────────────────
  *              ↑ sliding indicator under active tab
  *
  * @example
@@ -71,7 +75,11 @@ const useTabsContext = () => {
 /** Style classes for TabsList variants */
 const listVariants = {
   contained: "grid w-full rounded-08 bg-background-tint-03",
+<<<<<<< HEAD
   pill: "relative flex w-full items-center pb-[5px] bg-background-tint-00 overflow-hidden pr-1",
+=======
+  pill: "relative flex w-full items-center pb-[5px] bg-background-tint-00 overflow-hidden",
+>>>>>>> origin/main
 } as const;
 
 /** Base style classes for TabsTrigger variants */
@@ -486,7 +494,11 @@ const TabsList = React.forwardRef<
             enableScrollArrows ? (
               <div
                 ref={tabsContainerRef}
+<<<<<<< HEAD
                 className="flex items-center gap-2 pt-1 overflow-x-auto scrollbar-hide flex-1 min-w-0"
+=======
+                className="flex items-center gap-2 overflow-x-auto scrollbar-hide flex-1 min-w-0"
+>>>>>>> origin/main
                 style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
               >
                 {children}
@@ -503,6 +515,7 @@ const TabsList = React.forwardRef<
               ref={scrollArrowsRef}
               className="flex items-center gap-1 pl-2 flex-shrink-0"
             >
+<<<<<<< HEAD
               <IconButton
                 main
                 internal
@@ -517,13 +530,33 @@ const TabsList = React.forwardRef<
                 icon={SvgChevronRight}
                 onClick={handleScrollRight}
                 disabled={!canScrollRight}
+=======
+              <Button
+                disabled={!canScrollLeft}
+                prominence="tertiary"
+                size="sm"
+                icon={SvgChevronLeft}
+                onClick={handleScrollLeft}
+                tooltip="Scroll tabs left"
+              />
+              <Button
+                disabled={!canScrollRight}
+                prominence="tertiary"
+                size="sm"
+                icon={SvgChevronRight}
+                onClick={handleScrollRight}
+>>>>>>> origin/main
                 tooltip="Scroll tabs right"
               />
             </div>
           )}
 
           {isPill && rightContent && (
+<<<<<<< HEAD
             <div ref={rightContentRef} className="ml-auto pl-2 flex-shrink-0">
+=======
+            <div ref={rightContentRef} className="ml-auto flex-shrink-0">
+>>>>>>> origin/main
               {rightContent}
             </div>
           )}
@@ -615,7 +648,17 @@ const TabsTrigger = React.forwardRef<
             <Icon size={14} className={cn(iconVariants[variant])} />
           </div>
         )}
+<<<<<<< HEAD
         {typeof children === "string" ? <Text>{children}</Text> : children}
+=======
+        {typeof children === "string" ? (
+          <div className="px-0.5">
+            <Text>{children}</Text>
+          </div>
+        ) : (
+          children
+        )}
+>>>>>>> origin/main
         {isLoading && (
           <span
             className="inline-block w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin ml-1"
@@ -657,11 +700,19 @@ const TabsTrigger = React.forwardRef<
         {...props}
       >
         {tooltip && !disabled ? (
+<<<<<<< HEAD
           <SimpleTooltip tooltip={tooltip} side={tooltipSide}>
             <span className="inline-flex items-center gap-inherit">
               {inner}
             </span>
           </SimpleTooltip>
+=======
+          <Tooltip tooltip={tooltip} side={tooltipSide}>
+            <span className="inline-flex items-center gap-inherit">
+              {inner}
+            </span>
+          </Tooltip>
+>>>>>>> origin/main
         ) : (
           inner
         )}
@@ -673,11 +724,11 @@ const TabsTrigger = React.forwardRef<
     // only when disabled so layout stays unchanged for the enabled case.
     if (tooltip && disabled) {
       return (
-        <SimpleTooltip tooltip={tooltip} side={tooltipSide}>
+        <Tooltip tooltip={tooltip} side={tooltipSide}>
           <span className="flex-1 inline-flex align-middle justify-center">
             {trigger}
           </span>
-        </SimpleTooltip>
+        </Tooltip>
       );
     }
 

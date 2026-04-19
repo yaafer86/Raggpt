@@ -4,18 +4,17 @@ import React, { useRef, useState } from "react";
 import Modal from "@/refresh-components/Modal";
 import { Callout } from "@/components/ui/callout";
 import Text from "@/refresh-components/texts/Text";
-import Separator from "@/refresh-components/Separator";
+import { Divider } from "@opal/components";
 import Button from "@/refresh-components/buttons/Button";
 import { Label } from "@/components/Field";
 import {
   CloudEmbeddingProvider,
   getFormattedProviderName,
 } from "@/components/embedding/interfaces";
-import {
-  EMBEDDING_PROVIDERS_ADMIN_URL,
-  LLM_PROVIDERS_ADMIN_URL,
-} from "@/app/admin/configuration/llm/constants";
+import { EMBEDDING_PROVIDERS_ADMIN_URL } from "@/lib/llmConfig/constants";
+import { markdown } from "@opal/utils";
 import { mutate } from "swr";
+import { SWR_KEYS } from "@/lib/swr-keys";
 import { testEmbedding } from "@/app/admin/embeddings/pages/utils";
 import { SvgSettings } from "@opal/icons";
 
@@ -27,6 +26,7 @@ export interface ChangeCredentialsModalProps {
   useFileUpload: boolean;
   isProxy?: boolean;
   isAzure?: boolean;
+  isOllama?: boolean;
 }
 
 export default function ChangeCredentialsModal({
@@ -37,6 +37,7 @@ export default function ChangeCredentialsModal({
   useFileUpload,
   isProxy = false,
   isAzure = false,
+  isOllama = false,
 }: ChangeCredentialsModalProps) {
   const [apiKey, setApiKey] = useState("");
   const [apiUrl, setApiUrl] = useState("");
@@ -102,7 +103,7 @@ export default function ChangeCredentialsModal({
         return;
       }
 
-      mutate(LLM_PROVIDERS_ADMIN_URL);
+      mutate(SWR_KEYS.adminLlmProviders);
       onDeleted();
     } catch (error) {
       setDeletionError(
@@ -174,9 +175,11 @@ export default function ChangeCredentialsModal({
       <Modal.Content>
         <Modal.Header
           icon={SvgSettings}
-          title={`Modify your ${getFormattedProviderName(
-            provider.provider_type
-          )} ${isProxy ? "Configuration" : "key"}`}
+          title={markdown(
+            `Modify your *${getFormattedProviderName(
+              provider.provider_type
+            )}* ${isProxy || isOllama ? "configuration" : "key"}`
+          )}
           onClose={onCancel}
         />
         <Modal.Body>
@@ -184,7 +187,7 @@ export default function ChangeCredentialsModal({
             <>
               <Text as="p">
                 You can modify your configuration by providing a new API key
-                {isProxy ? " or API URL." : "."}
+                {isProxy || isOllama ? " or API URL." : "."}
               </Text>
 
               <div className="flex flex-col gap-2">
@@ -204,6 +207,7 @@ export default function ChangeCredentialsModal({
                 ) : (
                   <>
                     <input
+                      type="password"
                       className="border border-border rounded w-full py-2 px-3 bg-background-emphasis"
                       value={apiKey}
                       onChange={(e: any) => setApiKey(e.target.value)}
@@ -212,7 +216,7 @@ export default function ChangeCredentialsModal({
                   </>
                 )}
 
-                {isProxy && (
+                {(isProxy || isOllama) && (
                   <>
                     <Label className="mt-2">API URL</Label>
 
@@ -228,7 +232,11 @@ export default function ChangeCredentialsModal({
                       `}
                       value={apiUrl}
                       onChange={(e: any) => setApiUrl(e.target.value)}
-                      placeholder="Paste your API URL here"
+                      placeholder={
+                        isOllama
+                          ? "http://localhost:11434"
+                          : "Paste your API URL here"
+                      }
                     />
 
                     {deletionError && (
@@ -240,8 +248,9 @@ export default function ChangeCredentialsModal({
                     <div>
                       <Label className="mt-2">Test Model</Label>
                       <Text as="p">
-                        Since you are using a liteLLM proxy, we&apos;ll need a
-                        model name to test the connection with.
+                        {isOllama
+                          ? "We'll use this model name to test connectivity to your Ollama instance."
+                          : "Since you are using a liteLLM proxy, we'll need a model name to test the connection with."}
                       </Text>
                     </div>
                     <input
@@ -256,7 +265,11 @@ export default function ChangeCredentialsModal({
                    `}
                       value={modelName}
                       onChange={(e: any) => setModelName(e.target.value)}
-                      placeholder="Paste your model name here"
+                      placeholder={
+                        isOllama
+                          ? "e.g. nomic-embed-text"
+                          : "Paste your model name here"
+                      }
                     />
                   </>
                 )}
@@ -267,15 +280,16 @@ export default function ChangeCredentialsModal({
                   </Callout>
                 )}
 
+                {/* TODO(@raunakab): migrate to opal Button once className/iconClassName is resolved */}
                 <Button
                   className="mr-auto mt-4"
                   onClick={() => handleSubmit()}
-                  disabled={!apiKey}
+                  disabled={isOllama ? !apiUrl : !apiKey}
                 >
                   Update Configuration
                 </Button>
 
-                <Separator />
+                <Divider />
               </div>
             </>
           )}
@@ -288,6 +302,7 @@ export default function ChangeCredentialsModal({
             embedding type!
           </Text>
 
+          {/* TODO(@raunakab): migrate to opal Button once className/iconClassName is resolved */}
           <Button className="mr-auto" onClick={handleDelete} danger>
             Delete Configuration
           </Button>

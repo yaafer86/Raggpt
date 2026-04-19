@@ -1,7 +1,11 @@
 import { ChatSession } from "@/app/app/interfaces";
 import { LOCAL_STORAGE_KEYS, DEFAULT_PERSONA_ID } from "./constants";
 import { moveChatSession } from "@/app/app/projects/projectsService";
+<<<<<<< HEAD
 import { PopupSpec } from "@/components/admin/connectors/Popup";
+=======
+import { toast } from "@/hooks/useToast";
+>>>>>>> origin/main
 
 export const shouldShowMoveModal = (chatSession: ChatSession): boolean => {
   const hideModal =
@@ -13,11 +17,8 @@ export const shouldShowMoveModal = (chatSession: ChatSession): boolean => {
   return !hideModal && chatSession.persona_id !== DEFAULT_PERSONA_ID;
 };
 
-export const showErrorNotification = (
-  setPopup: (popup: PopupSpec) => void,
-  message: string
-) => {
-  setPopup({ type: "error", message });
+export const showErrorNotification = (message: string) => {
+  toast.error(message);
 };
 
 export interface MoveOperationParams {
@@ -29,17 +30,14 @@ export interface MoveOperationParams {
   currentProjectId: number | null;
 }
 
-export const handleMoveOperation = async (
-  {
-    chatSession,
-    targetProjectId,
-    refreshChatSessions,
-    refreshCurrentProjectDetails,
-    fetchProjects,
-    currentProjectId,
-  }: MoveOperationParams,
-  setPopup: (popup: PopupSpec) => void
-) => {
+export const handleMoveOperation = async ({
+  chatSession,
+  targetProjectId,
+  refreshChatSessions,
+  refreshCurrentProjectDetails,
+  fetchProjects,
+  currentProjectId,
+}: MoveOperationParams) => {
   try {
     await moveChatSession(targetProjectId, chatSession.id);
     const projectRefreshPromise = currentProjectId
@@ -48,7 +46,7 @@ export const handleMoveOperation = async (
     await Promise.all([refreshChatSessions(), projectRefreshPromise]);
   } catch (error) {
     console.error("Failed to perform move operation:", error);
-    showErrorNotification(setPopup, "Failed to move chat. Please try again.");
+    toast.error("Failed to move chat. Please try again.");
     throw error;
   }
 };

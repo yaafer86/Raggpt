@@ -62,7 +62,7 @@ def convert_inference_sections_to_llm_string(
         if updated_at_str is not None:
             result["updated_at"] = updated_at_str
         if authors is not None:
-            result["authors"] = authors
+            result["authors"] = authors  # ty: ignore[invalid-assignment]
         if include_source_type:
             result["source_type"] = chunk.source_type.value
         if include_link:
@@ -76,8 +76,11 @@ def convert_inference_sections_to_llm_string(
         if include_document_id:
             result["document_identifier"] = chunk.document_id
         if chunk.metadata:
-            result["metadata"] = json.dumps(chunk.metadata)
+            result["metadata"] = json.dumps(chunk.metadata, ensure_ascii=False)
         result["content"] = section.combined_content
         results.append(result)
 
-    return json.dumps({"results": results}, indent=4), citation_mapping
+    return (
+        json.dumps({"results": results}, indent=2, ensure_ascii=False),
+        citation_mapping,
+    )
