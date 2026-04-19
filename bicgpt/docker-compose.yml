@@ -1,0 +1,21 @@
+services:
+  bicgpt-backend:
+    build: ./backend
+    environment:
+      BICGPT_CODE_INTERPRETER_URL: http://code-interpreter:8000
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      BICGPT_MODEL: ollama_chat/llama3.1
+      BICGPT_ALLOWED_ORIGINS: http://localhost:5173
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      - code-interpreter
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  code-interpreter:
+    image: onyxdotapp/code-interpreter:latest
+    ports:
+      - "8000:8000"
